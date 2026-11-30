@@ -44,6 +44,23 @@ public sealed class InstructionProcessorTests
     }
 
     [Fact]
+    public async Task MismatchedReplayCannotReuseOrOverwriteCompletedAcknowledgement()
+    {
+        var logger = new RecordingLogger();
+        var processor = new InstructionProcessor(Installation, new MemoryResultStore(), logger);
+        var instruction = CreateInstruction();
+
+        var first = await processor.ProcessAsync(instruction);
+        instruction.Target.BroadcasterUserId = "999999";
+        var replay = await processor.ProcessAsync(instruction);
+
+        Assert.Equal("handled", first.Status);
+        Assert.Equal("rejected", replay.Status);
+        Assert.Equal("target_mismatch", replay.ReasonCode);
+        Assert.Single(logger.Messages);
+    }
+
+    [Fact]
     public async Task InstructionForAnotherBroadcasterIsRejected()
     {
         var logger = new RecordingLogger();
@@ -83,6 +100,19 @@ public sealed class InstructionProcessorTests
 
         Assert.Equal("rejected", result.Status);
         Assert.Equal("unsupported_instruction_type", result.ReasonCode);
+    }
+
+    [Fact]
+    public async Task MultilineDiagnosticIsRejected()
+    {
+        var instruction = CreateInstruction();
+        instruction.Payload["message"] = "line one\nline two";
+
+        var result = await new InstructionProcessor(Installation, new MemoryResultStore(), new RecordingLogger())
+            .ProcessAsync(instruction);
+
+        Assert.Equal("rejected", result.Status);
+        Assert.Equal("invalid_diagnostic_payload", result.ReasonCode);
     }
 
     private static InstructionEnvelope CreateInstruction() => new()
