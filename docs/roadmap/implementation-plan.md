@@ -11,33 +11,39 @@
 - [x] Record current PEAK, R.E.P.O. and Stardew differences.
 - [x] Define the proposed instruction envelope, identity model and protocol-level acknowledgement.
 - [x] Define the game-adapter boundary and first end-to-end test plan.
+- [x] Audit Control Center's current per-game dashboard/API patterns, D1 migration stream and Game Mods Durable Object bindings.
 - [ ] Confirm final protocol details against the registration and generic gateway design.
 
 ## Phase 1 — SDK protocol core and test harness
 
-- Implement typed instruction/acknowledgement models and strict validation.
-- Implement idempotent instruction handling and structured diagnostic logging.
-- Add unit tests for valid, invalid, duplicate, expired and mismatched-target instructions.
-- Add CI build/test workflow.
-- Keep transport behind an interface until the generic Game Mods routes are designed.
+- [x] Add typed instruction/acknowledgement models and strict identity/expiry validation.
+- [x] Add the logging-only instruction processor and result-store abstraction.
+- [x] Add unit tests for valid handling, duplicate handling, broadcaster mismatch, expiry and unsupported instruction types.
+- [x] Add GitHub Actions restore/build/test workflow; initial CI build and tests passed.
+- [ ] Add a local transport/harness that exercises serialisation and acknowledgement framing.
+- [ ] Add a durable loader-specific result-store implementation before claiming restart-safe deduplication.
 
-**Exit criteria:** SDK core builds and passes tests; a local harness can handle a synthetic instruction exactly once and produce a correlated acknowledgement.
+**Current exit criteria:** SDK core builds and passes unit tests. A local transport harness and persistent result store are still required.
 
 ## Phase 2 — Game registry and generic Control Center page
 
 - Define validated game metadata and stable game ID rules.
 - Design an authenticated, idempotent registration endpoint.
 - Design generic game-page discovery/rendering and diagnostics.
-- Reuse existing Control Center storage and routing patterns; no new Worker unless source audit proves it necessary.
+- Replace hardcoded game navigation additions with registry-driven entries while preserving existing game pages.
+- Use the existing Control Center D1 database. Its consolidated migration stream identifies `0031` as the next available prefix; reconcile the live migration state and test on disposable D1 before adding/applying a migration.
+- Reuse the existing Control Center-to-Game Mods service binding.
 
 **Exit criteria:** A test game can be registered safely and appears as a generic game page without bespoke page code.
 
 ## Phase 3 — Shared pairing and connection transport
 
-- Finalise pairing and installation identity.
+- Add a generic base-mod session adapter to the existing Game Mods Worker.
+- Use a separate BaseModSession Durable Object class rather than mixing generic state into Stardew, R.E.P.O. or PEAK sessions. Current Worker migrations end at `v6`; any new class requires an additive migration.
+- Finalise pairing and installation identity, including multiple-installation policy.
 - Finalise session creation, reconnect, heartbeat and revocation.
 - Implement generic instruction ingress, routing, deduplication, queue and acknowledgement.
-- Preserve broadcaster identity through every stage.
+- Preserve broadcaster identity through every stage and preserve the corresponding in-game player target when a game adapter later executes multiplayer actions.
 - Add integration tests against a local Worker/test harness.
 
 **Exit criteria:** A test installation can pair, connect, receive and acknowledge a diagnostic instruction.
