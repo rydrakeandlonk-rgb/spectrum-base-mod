@@ -19,6 +19,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
     private string? _sessionId;
     private int _disposed;
 
+    /// <summary>Creates a WebSocket transport for a paired installation.</summary>
     public WebSocketBaseModTransport(PairedInstallation installation, TimeSpan? heartbeatInterval = null)
     {
         _installation = installation ?? throw new ArgumentNullException(nameof(installation));
@@ -27,6 +28,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
             throw new ArgumentOutOfRangeException(nameof(heartbeatInterval));
     }
 
+    /// <summary>Connects and validates the server-approved installation identity.</summary>
     public async Task ConnectAsync(InstallationContext installation, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
@@ -61,6 +63,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
         }
     }
 
+    /// <summary>Streams instruction envelopes from the authenticated WebSocket session.</summary>
     public async IAsyncEnumerable<InstructionEnvelope> ReadInstructionsAsync(
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -90,6 +93,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
         }
     }
 
+    /// <summary>Sends a protocol acknowledgement for a processed instruction.</summary>
     public Task SendAcknowledgementAsync(
         InstructionAcknowledgement acknowledgement,
         CancellationToken cancellationToken)
@@ -98,6 +102,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
         return SendTextAsync(InstructionJson.SerializeAcknowledgement(acknowledgement), cancellationToken);
     }
 
+    /// <summary>Stops heartbeats and closes the active WebSocket connection.</summary>
     public async Task DisconnectAsync(CancellationToken cancellationToken)
     {
         var heartbeatCancellation = _heartbeatCancellation;
@@ -126,6 +131,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
         finally { socket.Dispose(); }
     }
 
+    /// <summary>Releases the WebSocket, heartbeat task and send semaphore.</summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
