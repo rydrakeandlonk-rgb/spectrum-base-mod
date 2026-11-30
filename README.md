@@ -18,15 +18,21 @@ It is intentionally **not a gameplay mod**. A newly generated game project shoul
 
 ## Current status
 
-The foundation architecture and source reconciliation are documented. The first code slice now exists: a .NET Standard 2.1 protocol library with a logging-only instruction processor, strict identity validation, acknowledgement models and unit tests.
+The first loader-independent SDK slice now includes:
 
-The SDK protocol core is not yet a complete game mod. Pairing transport, persistent installation storage, WebSocket lifecycle, the generic Game Mods Worker routes, Control Center game registry/page and loader bootstrap templates remain to be implemented.
+- .NET Standard 2.1 protocol models, validation and bounded JSON serialization.
+- Logging-only instruction processing with duplicate-result storage abstraction.
+- A shared runtime receive/process/acknowledge loop behind a transport interface.
+- A public game manifest model, validator, JSON Schema and example manifest.
+- Automated tests using fake transports, including cancellation and concurrent-run checks.
+
+This is not yet an installable game mod. No live transport, pairing, persistent credential/result store, Control Center registry or loader bootstrap is implemented yet.
 
 ## Architecture at a glance
 
 `Twitch` → `Event Hub` → `Control Center` → `Game Mods Worker` → `Base Mod`
 
-The base mod receives a standard instruction, validates the server-bound target identity, writes a diagnostic log entry and returns a protocol-level acknowledgement. Control Center will display the delivery and acknowledgement state on the registered game's page.
+The base runtime receives a standard instruction through an adapter-provided transport, validates the server-bound target identity, writes a diagnostic log entry and returns a protocol-level acknowledgement. Control Center will display the delivery and acknowledgement state on the registered game's page.
 
 ## Build and test
 
@@ -36,17 +42,15 @@ The protocol library targets .NET Standard 2.1. The test project targets .NET 8 
 dotnet test tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj
 ```
 
-GitHub Actions runs the same restore, build and test sequence for pushes and pull requests.
+GitHub Actions runs restore, build and tests on pushes and pull requests.
 
 ## Repository map
 
-- `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol models, validation and logging-only instruction processing.
-- `tests/` — automated protocol and instruction-processing tests.
-- `docs/architecture/` — system boundaries, component responsibilities and source reconciliation.
-- `docs/decisions/` — agreed architectural decisions and constraints.
-- `docs/protocol/` — connection lifecycle and message contract specifications.
-- `docs/development/` — template generation, adapter boundary and testing strategy.
-- `docs/roadmap/` — phased implementation plan and acceptance criteria.
+- `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime and manifest code.
+- `schemas/` — public game manifest schema.
+- `examples/` — example game manifest.
+- `tests/` — protocol, runtime and manifest tests.
+- `docs/` — architecture, decisions, protocol and development plans.
 
 ## Related repositories
 
