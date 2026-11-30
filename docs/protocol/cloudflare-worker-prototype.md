@@ -80,3 +80,6 @@ Acknowledgements are correlated to the authenticated socket and instruction ID. 
 
 
 The Control Center management API also provides administrator-only `GET /api/admin/mod-games/{game_id}/installations` and `POST /api/admin/mod-games/installations/{installation_id}/revoke`. Revocation calls the existing Game Mods Worker, closes the live socket and marks the D1 installation record revoked. Installation status views omit credential hashes.
+
+
+For the first logging-only acceptance test, Control Center exposes administrator-only `POST /api/admin/mod-games/installations/{installation_id}/test-instruction`. It sends a `diagnostic.log` envelope to that exact installation through the internal Game Mods Worker route. This intentionally bypasses Twitch/EventSub so pairing, WebSocket delivery, logging and acknowledgement can be validated independently before central reward mapping and Event Hub routing are added.
