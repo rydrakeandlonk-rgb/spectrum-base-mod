@@ -29,13 +29,11 @@ public sealed class BaseModPairingClient
 
     public async Task<PairedInstallation> PairAsync(
         string gameId,
-        string broadcasterUserId,
         string adapterVersion,
         Action<PairingCodeInfo> showPairingCode,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(gameId)) throw new ArgumentException("A game ID is required.", nameof(gameId));
-        if (string.IsNullOrWhiteSpace(broadcasterUserId)) throw new ArgumentException("A broadcaster ID is required.", nameof(broadcasterUserId));
         if (showPairingCode is null) throw new ArgumentNullException(nameof(showPairingCode));
 
         var installationId = Guid.NewGuid().ToString("D");
@@ -101,6 +99,9 @@ public sealed class BaseModPairingClient
 
             var pairedInstallationId = ReadRequiredString(resultRoot, "installation_id");
             var credential = ReadRequiredString(resultRoot, "credential");
+            var broadcasterUserId = ReadRequiredString(resultRoot, "broadcaster_user_id");
+            if (!broadcasterUserId.All(char.IsDigit) || broadcasterUserId.Length > 30)
+                throw new InvalidOperationException("The pairing service returned an invalid broadcaster identity.");
             if (!string.Equals(pairedInstallationId, installationId, StringComparison.Ordinal))
                 throw new InvalidOperationException("The pairing result does not match this installation.");
 
