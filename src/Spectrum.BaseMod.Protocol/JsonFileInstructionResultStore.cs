@@ -129,7 +129,10 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
                 throw new InvalidDataException("Instruction result store would exceed the 5 MiB safety limit.");
 
             await File.WriteAllTextAsync(temporaryPath, json, cancellationToken).ConfigureAwait(false);
-            File.Move(temporaryPath, _filePath, true);
+            if (File.Exists(_filePath))
+                File.Replace(temporaryPath, _filePath, null);
+            else
+                File.Move(temporaryPath, _filePath);
         }
         finally
         {
