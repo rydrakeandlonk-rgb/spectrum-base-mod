@@ -1,6 +1,6 @@
 # Implementation Roadmap
 
-**Status:** Active foundation build  
+**Status:** Active foundation build — SDK transport and Cloudflare pairing/session prototype implemented on draft PRs; no production migration or deployment yet.  
 **Rule:** Build the new foundation in this repository; do not migrate or alter existing game mods.
 
 ## Phase 0 — Platform reconciliation and protocol
@@ -20,10 +20,10 @@
 - [x] Add fake-transport tests for delivery, acknowledgement, cancellation and concurrent-run protection.
 - [x] Add bounded file-backed acknowledgement storage with restart persistence and corruption/size guards.
 - [x] Add game manifest model, validator, JSON Schema and sample.
-- [x] Add GitHub Actions restore/build/test workflow; 24 tests pass.
+- [x] Add GitHub Actions restore/build/test/package workflow; 29 tests pass and the prerelease SDK artifact is uploaded.
 - [ ] Add loader-specific secure storage for paired credentials.
 
-**Current exit criteria:** Loader-independent runtime and manifest are testable without a live Worker. A loader adapter must supply private storage paths and a real transport.
+**Current exit criteria:** The loader-independent runtime, pairing client and WebSocket transport compile and pass automated tests. A loader adapter must still supply protected credential storage, bootstrap and game lifecycle integration.
 
 ## Phase 2 — Game registry and generic Control Center page
 
@@ -34,7 +34,7 @@
 - [ ] Add generic registry-backed game navigation and detail page while preserving existing game pages.
 - [ ] Reuse the existing Control Center-to-Game Mods service binding.
 
-**Exit criteria:** An authorised test game can be registered and appears as a generic game page without bespoke page code.
+**Exit criteria:** An authorised test game can be registered. Generated per-game detail pages and registry-backed navigation still need implementation.
 
 ## Phase 3 — Shared pairing and connection transport
 
@@ -46,7 +46,7 @@
 - [ ] Implement generic instruction ingress, routing, deduplication, queue and acknowledgement.
 - [ ] Add integration tests against a local Worker/test harness.
 
-**Exit criteria:** A test installation can pair, connect, receive and acknowledge a diagnostic instruction.
+**Exit criteria:** The code paths and automated tests exist. A live deployed pairing → WebSocket → diagnostic log → acknowledgement test remains outstanding.
 
 ## Phase 4 — Loader template and project generation
 
