@@ -26,6 +26,16 @@ jobs:
       - name: Build logging acceptance harness
         run: dotnet build examples/Spectrum.BaseMod.LoggingHarness/Spectrum.BaseMod.LoggingHarness.csproj --configuration Release
 
+      - name: Publish Windows logging harness
+        run: dotnet publish examples/Spectrum.BaseMod.LoggingHarness/Spectrum.BaseMod.LoggingHarness.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/logging-harness-win-x64
+      - name: Upload Windows logging harness
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-base-mod-logging-harness-win-x64
+          path: artifacts/logging-harness-win-x64/*
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Pack prerelease SDK
         run: dotnet pack src/Spectrum.BaseMod.Protocol/Spectrum.BaseMod.Protocol.csproj --configuration Release --no-restore --output artifacts
       - name: Upload SDK package
