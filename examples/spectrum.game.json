@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "game_id": "example-game",
+  "display_name": "Example Game",
+  "mod_name": "Spectrum Example Game",
+  "repository_url": "https://github.com/example/spectrum-example-game",
+  "loader_profile": "loader-profile-to-be-selected",
+  "game_version": null,
+  "mod_version": "0.1.0",
+  "protocol": {
+    "minimum": 1,
+    "maximum": 1
+  }
+}

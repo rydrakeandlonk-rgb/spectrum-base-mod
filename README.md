@@ -2,9 +2,9 @@
 
 The reusable starting point for new Spectrum game mods.
 
-Spectrum Base Mod provides the shared connection, pairing, Twitch redemption delivery, diagnostics, logging, and acknowledgement foundation that every future Spectrum game integration can build on.
+Spectrum Base Mod provides the shared connection, pairing, Twitch redemption delivery, diagnostics, logging, and acknowledgement foundation that future Spectrum game integrations can build on.
 
-It is intentionally **not** a gameplay mod. A newly generated game project should be able to connect to Spectrum Control Center, receive a test Channel Point redemption, log that it was received, and acknowledge it before any game-specific gameplay behaviour is added.
+It is intentionally **not a gameplay mod**. A newly generated game project should be able to connect to Spectrum Control Center, receive a test Channel Point redemption, log that it was received, and acknowledge it before any game-specific gameplay behaviour is added.
 
 ## Project goals
 
@@ -18,31 +18,53 @@ It is intentionally **not** a gameplay mod. A newly generated game project shoul
 
 ## Current status
 
-This repository is being established as the source of truth for the base-mod project, its architecture, implementation plan, developer documentation, and future template.
+The loader-independent SDK slice now includes:
 
-The initial work is documentation and architecture definition. Runtime code and production infrastructure changes will be introduced in later, reviewed stages.
+- .NET Standard 2.1 protocol models, identity/expiry validation and bounded JSON serialization.
+- Logging-only instruction processing with a duplicate-result store abstraction.
+- A shared receive/process/acknowledge runtime loop behind a transport interface.
+- A mod-initiated one-time pairing client that displays the approval code, polls for approval and receives the credential once.
+- An authenticated WebSocket transport that validates `session.ready`, streams SDK v1 instructions, sends acknowledgements and emits heartbeats.
+- An adapter-facing secure credential-store interface; the actual protected storage implementation remains loader-specific.
+- A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
+- A public game manifest model, validator, JSON Schema and example manifest.
+- 29 automated tests, including fake-transport, persistence, validation, pairing-client and WebSocket identity tests.
+
+The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
+
+This is not yet an installable game mod. No live transport, pairing, Control Center registry or loader bootstrap is implemented yet.
 
 ## Architecture at a glance
 
 `Twitch` → `Event Hub` → `Control Center` → `Game Mods Worker` → `Base Mod`
 
-The base mod receives a standard instruction, writes a structured log entry, and returns an acknowledgement. Control Center displays the delivery and acknowledgement state on the registered game's page.
+The base runtime receives a standard instruction through an adapter-provided transport, validates the server-bound target identity, writes a diagnostic log entry and returns a protocol-level acknowledgement. Control Center will display the delivery and acknowledgement state on the registered game's page.
+
+## Build and test
+
+The protocol library targets .NET Standard 2.1. The test project targets .NET 8 and can be run with:
+
+```sh
+dotnet test tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj
+```
+
+GitHub Actions runs restore, build and tests on pushes and pull requests.
 
 ## Repository map
 
-- `docs/architecture/` — system boundaries, component responsibilities, and data flow.
-- `docs/decisions/` — agreed architectural decisions and constraints.
-- `docs/protocol/` — connection lifecycle and message contract specifications.
-- `docs/development/` — template generation, local development, testing, and release workflow.
-- `docs/roadmap/` — phased implementation plan and acceptance criteria.
+- `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime, manifest and result-store code.
+- `schemas/` — public game manifest schema.
+- `examples/` — example game manifest.
+- `tests/` — protocol, runtime, persistence, pairing client, WebSocket identity and manifest tests.
+- `docs/` — architecture, decisions, protocol and development plans.
 
 ## Related repositories
 
-- [Spectrum Cloudflare](https://github.com/rydrakeandlonk-rgb/spectrum-cloudflare) — Control Center, Event Hub, Game Mods Worker, and shared platform infrastructure.
+- [Spectrum Cloudflare](https://github.com/rydrakeandlonk-rgb/spectrum-cloudflare) — Control Center, Event Hub, Game Mods Worker and shared platform infrastructure.
 - [Spectrum PEAK Mod](https://github.com/rydrakeandlonk-rgb/spectrum-PEAK-mod) — existing game integration; not part of this migration-free foundation effort.
 - [Spectrum R.E.P.O. Mod](https://github.com/rydrakeandlonk-rgb/spectrum-REPO-mod) — existing game integration; not part of this migration-free foundation effort.
 - [Spectrum Stardew Mod](https://github.com/rydrakeandlonk-rgb/spectrum-stardew-mod) — existing game integration; not part of this migration-free foundation effort.
 
 ## Guiding rule
 
-**Standardise the connection, not the gameplay.** The shared foundation owns pairing, transport, diagnostics, logging, and acknowledgements. Each game's adapter owns only the game-specific integration needed to run inside that game.
+**Standardise the connection, not the gameplay.** The shared foundation owns pairing, transport, diagnostics, logging and acknowledgements. Each game's adapter owns only the game-specific integration needed to run inside that game.

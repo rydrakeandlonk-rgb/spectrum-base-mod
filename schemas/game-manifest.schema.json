@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spectrum.example/schemas/game-manifest-v1.json",
+  "title": "Spectrum Game Manifest",
+  "description": "Public, non-secret metadata for registering a future Spectrum game integration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "game_id", "display_name", "mod_name", "repository_url", "loader_profile", "mod_version", "protocol"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "game_id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64 },
+    "display_name": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "mod_name": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "repository_url": { "type": "string", "format": "uri", "pattern": "^https://" },
+    "loader_profile": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$" },
+    "game_version": { "type": ["string", "null"], "maxLength": 32 },
+    "mod_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimum", "maximum"],
+      "properties": {
+        "minimum": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "maximum": { "type": "integer", "minimum": 1, "maximum": 1000 }
+      }
+    }
+  }
+}
