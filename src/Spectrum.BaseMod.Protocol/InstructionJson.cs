@@ -19,7 +19,7 @@ public static class InstructionJson
 
     public static string SerializeInstruction(InstructionEnvelope instruction)
     {
-        ArgumentNullException.ThrowIfNull(instruction);
+        if (instruction is null) throw new ArgumentNullException(nameof(instruction));
         return JsonSerializer.Serialize(instruction, Options);
     }
 
@@ -32,7 +32,7 @@ public static class InstructionJson
 
     public static string SerializeAcknowledgement(InstructionAcknowledgement acknowledgement)
     {
-        ArgumentNullException.ThrowIfNull(acknowledgement);
+        if (acknowledgement is null) throw new ArgumentNullException(nameof(acknowledgement));
         return JsonSerializer.Serialize(acknowledgement, Options);
     }
 
@@ -45,7 +45,7 @@ public static class InstructionJson
 
     private static void ValidateSize(string json)
     {
-        ArgumentNullException.ThrowIfNull(json);
+        if (json is null) throw new ArgumentNullException(nameof(json));
         if (Encoding.UTF8.GetByteCount(json) > MaximumMessageBytes)
             throw new JsonException("Protocol message exceeds the 16 KiB limit.");
     }
