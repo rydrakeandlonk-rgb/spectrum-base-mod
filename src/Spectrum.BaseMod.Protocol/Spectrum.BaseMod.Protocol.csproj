@@ -7,8 +7,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Spectrum.BaseMod.Protocol</PackageId>
+    <Version>0.1.0-alpha.1</Version>
+    <Authors>RydrakeLive / Spectrum</Authors>
+    <Description>Loader-independent protocol and runtime foundation for Spectrum game mods.</Description>
+    <RepositoryUrl>https://github.com/rydrakeandlonk-rgb/spectrum-base-mod</RepositoryUrl>
+    <PackageTags>spectrum;game-mod;protocol;modding</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
