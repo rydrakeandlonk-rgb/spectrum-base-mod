@@ -16,6 +16,7 @@ public sealed class BaseModPairingClient
     private readonly Uri _workerBaseUri;
     private readonly TimeSpan _pollInterval;
 
+    /// <summary>Creates a pairing client for the shared Game Mods Worker.</summary>
     public BaseModPairingClient(HttpClient httpClient, Uri workerBaseUri, TimeSpan? pollInterval = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
@@ -27,6 +28,7 @@ public sealed class BaseModPairingClient
             throw new ArgumentOutOfRangeException(nameof(pollInterval));
     }
 
+    /// <summary>Starts a pairing request, displays its code, and waits for one-time credential delivery.</summary>
     public async Task<PairedInstallation> PairAsync(
         string gameId,
         string adapterVersion,
@@ -146,6 +148,7 @@ public sealed class BaseModPairingClient
 
 public sealed class PairingCodeInfo
 {
+    /// <summary>Creates display information for a one-time pairing code.</summary>
     public PairingCodeInfo(string installationId, string code, DateTimeOffset expiresAt)
     {
         InstallationId = installationId;
@@ -153,14 +156,18 @@ public sealed class PairingCodeInfo
         ExpiresAt = expiresAt;
     }
 
+    /// <summary>Persistent installation identifier created by the pairing client.</summary>
     public string InstallationId { get; }
+    /// <summary>Short-lived code the user enters in Control Center.</summary>
     public string Code { get; }
+    /// <summary>UTC expiry of the pairing request.</summary>
     public DateTimeOffset ExpiresAt { get; }
 }
 
 /// <summary>Paired identity plus its one-time-issued installation credential.</summary>
 public sealed class PairedInstallation
 {
+    /// <summary>Creates a paired installation result.</summary>
     public PairedInstallation(InstallationContext context, string credential, Uri connectUri)
     {
         Context = context ?? throw new ArgumentNullException(nameof(context));
@@ -168,8 +175,11 @@ public sealed class PairedInstallation
         ConnectUri = connectUri ?? throw new ArgumentNullException(nameof(connectUri));
     }
 
+    /// <summary>Server-approved installation identity.</summary>
     public InstallationContext Context { get; }
+    /// <summary>One-time-issued installation credential; store securely and never log.</summary>
     public string Credential { get; }
+    /// <summary>Authenticated WebSocket endpoint returned by the Game Mods Worker.</summary>
     public Uri ConnectUri { get; }
 }
 
@@ -179,7 +189,10 @@ public sealed class PairedInstallation
 /// </summary>
 public interface IInstallationCredentialStore
 {
+    /// <summary>Stores the paired installation using loader-appropriate protected storage.</summary>
     Task SaveAsync(PairedInstallation installation, CancellationToken cancellationToken = default);
+    /// <summary>Loads a previously paired installation, or null when none is stored.</summary>
     Task<PairedInstallation?> LoadAsync(string gameId, CancellationToken cancellationToken = default);
+    /// <summary>Deletes the stored installation credential for the specified game.</summary>
     Task DeleteAsync(string gameId, CancellationToken cancellationToken = default);
 }
