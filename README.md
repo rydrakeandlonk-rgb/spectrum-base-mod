@@ -28,7 +28,7 @@ The loader-independent SDK slice now includes:
 - An adapter-facing secure credential-store interface; the actual protected storage implementation remains loader-specific.
 - A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
-- 25 automated tests, including fake-transport, persistence, validation and protocol tests.
+- 29 automated tests, including fake-transport, persistence, validation, pairing-client and WebSocket identity tests.
 
 The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
 
