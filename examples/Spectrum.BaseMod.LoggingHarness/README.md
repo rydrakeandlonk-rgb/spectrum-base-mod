@@ -11,6 +11,8 @@ A small Windows console harness for validating the shared Base Mod pairing and t
 
 ## Run
 
+A Windows x64 build is also published as the GitHub Actions artifact `spectrum-base-mod-logging-harness-win-x64` (30-day retention) after CI succeeds. It is framework-dependent and requires the .NET 8 runtime.
+
 From this directory:
 
 ```powershell
