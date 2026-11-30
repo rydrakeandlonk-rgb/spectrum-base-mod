@@ -23,6 +23,9 @@ jobs:
         run: dotnet build tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=base-mod-tests.trx"
+      - name: Build logging acceptance harness
+        run: dotnet build examples/Spectrum.BaseMod.LoggingHarness/Spectrum.BaseMod.LoggingHarness.csproj --configuration Release
+
       - name: Pack prerelease SDK
         run: dotnet pack src/Spectrum.BaseMod.Protocol/Spectrum.BaseMod.Protocol.csproj --configuration Release --no-restore --output artifacts
       - name: Upload SDK package
