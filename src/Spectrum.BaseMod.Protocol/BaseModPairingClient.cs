@@ -57,6 +57,8 @@ public sealed class BaseModPairingClient
         using var startDocument = JsonDocument.Parse(startJson);
         var startRoot = startDocument.RootElement;
         var pairingCode = ReadRequiredString(startRoot, "pairing_code");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(pairingCode, "^[A-HJ-NP-Z2-9]{8}$"))
+            throw new InvalidOperationException("The pairing service returned an invalid pairing code.");
         var responseInstallationId = ReadRequiredString(startRoot, "installation_id");
         if (!string.Equals(responseInstallationId, installationId, StringComparison.Ordinal))
             throw new InvalidOperationException("The pairing service returned a different installation identity.");
@@ -64,7 +66,8 @@ public sealed class BaseModPairingClient
         if (!DateTimeOffset.TryParse(ReadRequiredString(startRoot, "expires_at"), out var expiresAt))
             throw new InvalidOperationException("The pairing service returned an invalid pairing expiry.");
         if (!Uri.TryCreate(ReadRequiredString(startRoot, "connect_url"), UriKind.Absolute, out var connectUri) ||
-            (connectUri.Scheme != "wss" && connectUri.Scheme != "ws"))
+            connectUri.Scheme != "wss" ||
+            !string.Equals(connectUri.Host, _workerBaseUri.Host, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The pairing service returned an invalid WebSocket URL.");
 
         showPairingCode(new PairingCodeInfo(installationId, pairingCode, expiresAt));
