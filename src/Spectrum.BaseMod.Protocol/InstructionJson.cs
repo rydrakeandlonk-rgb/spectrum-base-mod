@@ -20,7 +20,7 @@ public static class InstructionJson
     public static string SerializeInstruction(InstructionEnvelope instruction)
     {
         if (instruction is null) throw new ArgumentNullException(nameof(instruction));
-        return JsonSerializer.Serialize(instruction, Options);
+        return SerializeBounded(instruction);
     }
 
     public static InstructionEnvelope DeserializeInstruction(string json)
@@ -33,7 +33,7 @@ public static class InstructionJson
     public static string SerializeAcknowledgement(InstructionAcknowledgement acknowledgement)
     {
         if (acknowledgement is null) throw new ArgumentNullException(nameof(acknowledgement));
-        return JsonSerializer.Serialize(acknowledgement, Options);
+        return SerializeBounded(acknowledgement);
     }
 
     public static InstructionAcknowledgement DeserializeAcknowledgement(string json)
@@ -41,6 +41,13 @@ public static class InstructionJson
         ValidateSize(json);
         return JsonSerializer.Deserialize<InstructionAcknowledgement>(json, Options)
             ?? throw new JsonException("Instruction acknowledgement cannot be null.");
+    }
+
+    private static string SerializeBounded<T>(T value)
+    {
+        var json = JsonSerializer.Serialize(value, Options);
+        ValidateSize(json);
+        return json;
     }
 
     private static void ValidateSize(string json)
