@@ -25,7 +25,7 @@
 5. The mod receives an installation-scoped credential once, over the approved pairing channel.
 6. The server stores only a credential hash and metadata needed to authenticate/revoke the installation.
 
-The generic Worker transport prototype now has installation-scoped provision, revoke, status and instruction routes. Browser-facing pairing request/approval and one-time credential issuance are still open. Pairing codes must be short-lived, single-use, rate-limited and bound to one pending request.
+The generic Worker transport prototype now has installation-scoped provision, revoke, status and instruction routes. A first browser-facing pairing approval and one-time credential delivery path is now implemented on the same Cloudflare feature branch; automated recovery/reconciliation and runtime validation remain outstanding. Pairing codes must be short-lived, single-use, rate-limited and bound to one pending request.
 
 ### 2. Authenticated connection
 
