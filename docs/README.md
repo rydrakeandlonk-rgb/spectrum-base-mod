@@ -7,6 +7,7 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 - [System overview](architecture/system-overview.md) — end-to-end architecture, identity model, and component responsibilities.
 - [Platform boundaries](architecture/platform-boundaries.md) — source-of-truth ownership and security boundaries.
 - [Current platform reconciliation](architecture/current-platform-reconciliation.md) — source-level findings from Event Hub and the existing Game Mods Worker.
+- [Control Center integration assessment](architecture/control-center-integration-assessment.md) — current hardcoded dashboard/API design, D1 migration constraints and proposed generic registry/session shape.
 
 ## Decisions
 
@@ -32,4 +33,4 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 
 ## Status
 
-The documentation baseline and source reconciliation are under review in [PR #1](https://github.com/rydrakeandlonk-rgb/spectrum-base-mod/pull/1). The proposed protocol is not deployed. No existing mod, Worker, EventSub setting or production database has been changed.
+The architecture, source reconciliation, protocol core and initial CI are under review in [PR #1](https://github.com/rydrakeandlonk-rgb/spectrum-base-mod/pull/1). The proposed protocol is not connected to deployed pairing or delivery endpoints. No existing mod, Worker, EventSub setting or production database has been changed.
