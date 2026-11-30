@@ -1,13 +1,13 @@
 # Instruction Envelope — Proposed Base Protocol v1
 
-**Status:** Design baseline for the new base mod; not deployed.  
+**Status:** Implemented as an SDK protocol core; not deployed or connected to the platform.  
 **Scope:** Generic Twitch Channel Point instruction delivery and protocol-level acknowledgement. Gameplay actions remain game-specific.
 
 ## Design rules
 
-1. The Control Center is authoritative for the signed-in Twitch broadcaster and the registered game.
+1. Control Center is authoritative for the signed-in Twitch broadcaster and registered game.
 2. Event Hub verifies Twitch EventSub and forwards the original event identity. The mod never receives Twitch OAuth credentials or service secrets.
-3. The Game Mods Worker authenticates the paired installation and binds its server-side session to a game, installation and broadcaster. A client must not be allowed to choose or overwrite its broadcaster identity in a message.
+3. Game Mods authenticates the paired installation and binds its server-side session to a game, installation and broadcaster. A client cannot choose or overwrite its broadcaster identity in a message.
 4. Preserve the broadcaster/channel identity from the original event through delivery. Do not silently replace it with the lobby host identity.
 5. Use stable IDs for source-event deduplication and instruction delivery. Retries must not create a second logical instruction.
 6. A runtime session ID is ephemeral and distinct from the persistent installation ID.
@@ -15,7 +15,7 @@
 
 ## Proposed instruction envelope
 
-This is a proposed wire contract, not a deployed schema:
+This is the v1 SDK wire shape. It is not yet a deployed Worker contract:
 
 ```json
 {
@@ -42,7 +42,7 @@ This is a proposed wire contract, not a deployed schema:
 }
 ```
 
-The server derives `target.broadcaster_user_id` from the authenticated session and validates that it matches the source broadcaster. The client treats these values as context, not authority to retarget another channel.
+The SDK serializes the field names in snake_case. The server derives `target.broadcaster_user_id` from the authenticated session and validates that it matches the source broadcaster. The client treats these values as context, not authority to retarget another channel.
 
 ## Proposed acknowledgement
 
@@ -59,13 +59,13 @@ The first template acknowledges protocol handling only:
 }
 ```
 
-Allowed initial statuses:
+Initial status meanings:
 
 - `handled`: the registered handler accepted and completed its protocol-level work (for the first template, wrote the diagnostic log entry).
-- `rejected`: the instruction was validly received but unsupported or rejected by the handler; include a bounded, non-sensitive reason code.
-- `failed`: protocol handling failed; include a bounded, non-sensitive reason code.
+- `rejected`: the envelope was validly received but rejected by validation or the handler; include a bounded, non-sensitive reason code.
+- `failed`: reserved for a protocol handler failure; the current processor does not yet emit this status.
 
-A duplicate instruction ID must not repeat handler side effects. The client returns the stored/consistent outcome for the original instruction. The server correlates acknowledgements by instruction ID and authenticated connection; it does not trust a client-supplied broadcaster identity.
+A duplicate instruction ID must not repeat handler side effects during normal operation. The client returns the stored outcome for the original instruction. The server correlates acknowledgements by instruction ID and authenticated connection; it does not trust a client-supplied broadcaster identity.
 
 ## Identity model
 
@@ -79,6 +79,17 @@ A duplicate instruction ID must not repeat handler side effects. The client retu
 
 A lobby host is an execution authority where a game's networking model requires it. It is not a replacement for the broadcaster/player target. If a host must perform an authoritative network action for another broadcaster, the game adapter must resolve the broadcaster's corresponding player/actor and preserve that target through execution.
 
+## Current SDK validation and limits
+
+The current .NET Standard 2.1 SDK code:
+
+- Serializes and deserializes the v1 instruction and acknowledgement models using snake_case JSON names.
+- Rejects protocol messages larger than 16 KiB and JSON nesting deeper than 16 levels.
+- Validates protocol version, instruction/event IDs, Twitch source, numeric broadcaster ID, game ID, installation ID, source/target/local broadcaster match, timestamps and expiry.
+- Supports only the `diagnostic.log` instruction type.
+- Limits the diagnostic message to 500 characters and rejects control characters.
+- Validates the target before checking the duplicate-result store, so a mismatched replay cannot reuse or overwrite a prior acknowledgement.
+
 ## Delivery and retry rules to implement
 
 - Event Hub forwards a stable source event ID and EventSub message ID.
@@ -90,6 +101,8 @@ A lobby host is an execution authority where a game's networking model requires 
 - Expired instructions are rejected without invoking gameplay handlers.
 - Queue bounds, retention windows, retry cadence and acknowledgement timeout must be configurable server policy, not hidden assumptions in the SDK.
 
+The SDK currently exposes `IInstructionResultStore`; only an in-memory implementation exists in the unit tests. A durable loader-specific store is still required. The log write and result-store write are not atomic, so a process crash between those operations can still result in a repeated log after redelivery. Do not claim crash-proof exactly-once side effects.
+
 ## Existing platform compatibility notes
 
 - Stardew's existing WebSocket contract uses `game.command`, `game.action`, `command.ack` and `action.ack`. Its command acknowledgement currently means successful game-action completion. Do not reinterpret it as this protocol's receipt acknowledgement.
@@ -99,9 +112,9 @@ A lobby host is an execution authority where a game's networking model requires 
 
 ## Remaining implementation decisions
 
-- Select a common .NET target compatible with the first supported loader(s).
-- Finalise transport framing and bounded payload limits.
-- Decide durable client-side deduplication storage and corruption recovery.
+- Finalise transport framing and the authenticated pairing/session endpoints.
+- Implement durable installation identity and completed-instruction storage for the selected loader.
 - Define exact server-side source-event/instruction uniqueness constraints.
 - Define retry/expiry timings after measuring the existing worker behaviour.
 - Specify a game-adapter target-resolution interface for multiplayer games.
+- Decide whether one broadcaster/game can have multiple paired installations and how a redemption selects among them.
