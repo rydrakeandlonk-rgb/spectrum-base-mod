@@ -18,15 +18,18 @@ It is intentionally **not a gameplay mod**. A newly generated game project shoul
 
 ## Current status
 
-The first loader-independent SDK slice now includes:
+The loader-independent SDK slice now includes:
 
-- .NET Standard 2.1 protocol models, validation and bounded JSON serialization.
-- Logging-only instruction processing with duplicate-result storage abstraction.
-- A shared runtime receive/process/acknowledge loop behind a transport interface.
+- .NET Standard 2.1 protocol models, identity/expiry validation and bounded JSON serialization.
+- Logging-only instruction processing with a duplicate-result store abstraction.
+- A shared receive/process/acknowledge runtime loop behind a transport interface.
+- A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
-- Automated tests using fake transports, including cancellation and concurrent-run checks.
+- 24 automated tests, including fake-transport, persistence, validation and protocol tests.
 
-This is not yet an installable game mod. No live transport, pairing, persistent credential/result store, Control Center registry or loader bootstrap is implemented yet.
+The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
+
+This is not yet an installable game mod. No live transport, pairing, Control Center registry or loader bootstrap is implemented yet.
 
 ## Architecture at a glance
 
@@ -46,10 +49,10 @@ GitHub Actions runs restore, build and tests on pushes and pull requests.
 
 ## Repository map
 
-- `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime and manifest code.
+- `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime, manifest and result-store code.
 - `schemas/` — public game manifest schema.
 - `examples/` — example game manifest.
-- `tests/` — protocol, runtime and manifest tests.
+- `tests/` — protocol, runtime, persistence and manifest tests.
 - `docs/` — architecture, decisions, protocol and development plans.
 
 ## Related repositories
