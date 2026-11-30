@@ -108,6 +108,7 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
             try { await _heartbeatTask.ConfigureAwait(false); }
             catch (OperationCanceledException) { }
             catch (WebSocketException) { }
+            catch { }
             _heartbeatTask = null;
         }
         heartbeatCancellation?.Dispose();
