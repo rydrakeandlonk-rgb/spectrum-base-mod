@@ -61,7 +61,8 @@ public static class InstructionValidator
 
         if (instruction.Payload is null ||
             !instruction.Payload.TryGetValue("message", out var message) ||
-            string.IsNullOrWhiteSpace(message) || message.Length > 500)
+            string.IsNullOrWhiteSpace(message) || message.Length > 500 ||
+            message.Any(char.IsControl))
             return InstructionValidationResult.Invalid("invalid_diagnostic_payload");
 
         return InstructionValidationResult.Valid();
