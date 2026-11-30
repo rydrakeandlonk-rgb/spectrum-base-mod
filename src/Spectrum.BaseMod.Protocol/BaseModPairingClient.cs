@@ -81,7 +81,7 @@ public sealed class BaseModPairingClient
                 resultUri,
                 new StringContent(resultPayload, Encoding.UTF8, "application/json"),
                 cancellationToken).ConfigureAwait(false);
-            var resultJson = await resultResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var resultJson = await resultResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             if (resultResponse.StatusCode == HttpStatusCode.Accepted)
             {
