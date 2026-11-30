@@ -23,6 +23,9 @@ The loader-independent SDK slice now includes:
 - .NET Standard 2.1 protocol models, identity/expiry validation and bounded JSON serialization.
 - Logging-only instruction processing with a duplicate-result store abstraction.
 - A shared receive/process/acknowledge runtime loop behind a transport interface.
+- A mod-initiated one-time pairing client that displays the approval code, polls for approval and receives the credential once.
+- An authenticated WebSocket transport that validates `session.ready`, streams SDK v1 instructions, sends acknowledgements and emits heartbeats.
+- An adapter-facing secure credential-store interface; the actual protected storage implementation remains loader-specific.
 - A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
 - 25 automated tests, including fake-transport, persistence, validation and protocol tests.
@@ -52,7 +55,7 @@ GitHub Actions runs restore, build and tests on pushes and pull requests.
 - `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime, manifest and result-store code.
 - `schemas/` — public game manifest schema.
 - `examples/` — example game manifest.
-- `tests/` — protocol, runtime, persistence and manifest tests.
+- `tests/` — protocol, runtime, persistence, pairing client, WebSocket identity and manifest tests.
 - `docs/` — architecture, decisions, protocol and development plans.
 
 ## Related repositories
