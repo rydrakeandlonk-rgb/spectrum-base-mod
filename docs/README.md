@@ -20,6 +20,7 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 ## Protocol
 
 - [Instruction envelope](protocol/instruction-envelope.md) — v1 instruction and acknowledgement wire contract.
+- [Connection lifecycle](protocol/connection-lifecycle.md) — draft pairing, authenticated session, heartbeat, reconnect and revocation lifecycle.
 
 ## Development
 
