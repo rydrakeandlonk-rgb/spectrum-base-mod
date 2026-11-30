@@ -19,11 +19,13 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 
 ## Protocol
 
-- [Instruction envelope](protocol/instruction-envelope.md) — proposed base protocol v1, identity rules, idempotency and receipt acknowledgement.
+- [Instruction envelope](protocol/instruction-envelope.md) — v1 instruction and acknowledgement wire contract.
+- [Connection lifecycle](protocol/connection-lifecycle.md) — draft pairing, authenticated session, heartbeat, reconnect and revocation lifecycle.
 
 ## Development
 
-- [Template generation and game registration](development/template-generation.md)
+- [Template generation](development/template-generation.md)
+- [Game registration and manifest](development/game-registration.md)
 - [Game adapter contract](development/game-adapter-contract.md)
 - [Logging-first end-to-end test plan](development/testing-strategy.md)
 
@@ -33,4 +35,4 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 
 ## Status
 
-The architecture, source reconciliation, protocol core and initial CI are under review in [PR #1](https://github.com/rydrakeandlonk-rgb/spectrum-base-mod/pull/1). The proposed protocol is not connected to deployed pairing or delivery endpoints. No existing mod, Worker, EventSub setting or production database has been changed.
+The protocol SDK now includes a transport abstraction and receive/process/acknowledge runtime loop, plus a validated game manifest model and schema. The local fake-transport harness exercises the loop without a live Worker or game loader. Pairing, authenticated WebSocket transport, durable installation storage, Control Center registry/page and loader bootstrap remain unimplemented. No existing mod, Worker, EventSub setting or production database has been changed.

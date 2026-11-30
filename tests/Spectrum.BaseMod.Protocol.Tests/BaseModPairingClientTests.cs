@@ -1,0 +1,107 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Spectrum.BaseMod.Protocol;
+using Xunit;
+
+namespace Spectrum.BaseMod.Protocol.Tests;
+
+public sealed class BaseModPairingClientTests
+{
+    [Fact]
+    public async Task PairAsyncStartsRequestDisplaysCodeAndRetrievesOneTimeCredential()
+    {
+        var pollCount = 0;
+        string? installationId = null;
+        var handler = new StubHandler(async request =>
+        {
+            if (request.RequestUri!.AbsolutePath == "/pair/base-mod/start")
+            {
+                using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+                installationId = body.RootElement.GetProperty("installation_id").GetString();
+                return Json(HttpStatusCode.Created, new
+                {
+                    success = true,
+                    game_id = "demo-game",
+                    installation_id = installationId,
+                    pairing_code = "ABCDEFG2",
+                    expires_at = DateTimeOffset.UtcNow.AddMinutes(10).ToString("O"),
+                    connect_url = "wss://spectrum-game-mods.example/connect/base-mod/" + installationId
+                });
+            }
+
+            pollCount++;
+            if (pollCount == 1)
+                return Json(HttpStatusCode.Accepted, new { ok = true, status = "pending" });
+
+            return Json(HttpStatusCode.OK, new
+            {
+                ok = true,
+                status = "paired",
+                installation_id = installationId,
+                broadcaster_user_id = "123456",
+                credential = "sbm_" + new string('a', 64)
+            });
+        });
+
+        using var client = new HttpClient(handler);
+        var pairingClient = new BaseModPairingClient(
+            client,
+            new Uri("https://spectrum-game-mods.example/"),
+            TimeSpan.FromMilliseconds(250));
+        PairingCodeInfo? displayedCode = null;
+
+        var paired = await pairingClient.PairAsync(
+            "demo-game",
+            "0.1.0",
+            info => displayedCode = info);
+
+        Assert.NotNull(displayedCode);
+        Assert.Equal("ABCDEFG2", displayedCode!.Code);
+        Assert.Equal(installationId, paired.Context.InstallationId);
+        Assert.Equal("123456", paired.Context.BroadcasterUserId);
+        Assert.Equal("demo-game", paired.Context.GameId);
+        Assert.Equal("sbm_" + new string('a', 64), paired.Credential);
+        Assert.Equal("wss", paired.ConnectUri.Scheme);
+        Assert.Equal(2, pollCount);
+    }
+
+    [Fact]
+    public async Task PairAsyncRejectsAnInstallationIdentityMismatch()
+    {
+        var handler = new StubHandler(async request =>
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var id = body.RootElement.GetProperty("installation_id").GetString();
+            return Json(HttpStatusCode.Created, new
+            {
+                success = true,
+                installation_id = Guid.NewGuid().ToString("D"),
+                pairing_code = "ABCDEFG2",
+                expires_at = DateTimeOffset.UtcNow.AddMinutes(10).ToString("O"),
+                connect_url = "wss://spectrum-game-mods.example/connect/base-mod/" + id
+            });
+        });
+        using var client = new HttpClient(handler);
+        var pairingClient = new BaseModPairingClient(client, new Uri("https://spectrum-game-mods.example/"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            pairingClient.PairAsync("demo-game", "0.1.0", _ => { }));
+    }
+
+    private static HttpResponseMessage Json(HttpStatusCode status, object value) =>
+        new(status)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json")
+        };
+
+    private sealed class StubHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, Task<HttpResponseMessage>> _send;
+
+        public StubHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) => _send = send;
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) => _send(request);
+    }
+}

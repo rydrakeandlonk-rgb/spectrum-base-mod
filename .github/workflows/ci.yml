@@ -23,3 +23,12 @@ jobs:
         run: dotnet build tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=base-mod-tests.trx"
+      - name: Pack prerelease SDK
+        run: dotnet pack src/Spectrum.BaseMod.Protocol/Spectrum.BaseMod.Protocol.csproj --configuration Release --no-restore --output artifacts
+      - name: Upload SDK package
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-base-mod-protocol-0.1.0-alpha.1
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30

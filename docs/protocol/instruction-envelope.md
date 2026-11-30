@@ -101,7 +101,7 @@ The current .NET Standard 2.1 SDK code:
 - Expired instructions are rejected without invoking gameplay handlers.
 - Queue bounds, retention windows, retry cadence and acknowledgement timeout must be configurable server policy, not hidden assumptions in the SDK.
 
-The SDK currently exposes `IInstructionResultStore`; only an in-memory implementation exists in the unit tests. A durable loader-specific store is still required. The log write and result-store write are not atomic, so a process crash between those operations can still result in a repeated log after redelivery. Do not claim crash-proof exactly-once side effects.
+The SDK exposes `IInstructionResultStore` and includes a bounded `JsonFileInstructionResultStore` implementation. The loader adapter must supply a private per-installation path and secure directory permissions. The store persists handled acknowledgements across restarts, validates stored outcomes, and fails closed on corrupt or oversized files. The log write and result-store write are not atomic, so a process crash between those operations can still result in a repeated log after redelivery. Do not claim crash-proof exactly-once side effects.
 
 ## Existing platform compatibility notes
 
@@ -113,7 +113,8 @@ The SDK currently exposes `IInstructionResultStore`; only an in-memory implement
 ## Remaining implementation decisions
 
 - Finalise transport framing and the authenticated pairing/session endpoints.
-- Implement durable installation identity and completed-instruction storage for the selected loader.
+- Implement durable installation identity and secure credential storage for the selected loader.
+- Define the connection lifecycle and frame catalogue; see [Connection Lifecycle](connection-lifecycle.md).
 - Define exact server-side source-event/instruction uniqueness constraints.
 - Define retry/expiry timings after measuring the existing worker behaviour.
 - Specify a game-adapter target-resolution interface for multiplayer games.
