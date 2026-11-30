@@ -1,6 +1,6 @@
 # Cloudflare Base Mod transport prototype
 
-**Status:** Implemented on the Spectrum Cloudflare feature branch `feat/base-mod-game-registry`; not merged or deployed. This document records the prototype contract, not a production guarantee.
+**Status:** The implementation is merged to Spectrum Cloudflare main. The shared Game Mods Worker and BaseModSession Durable Object are deployed and health-checked. Control Center remains held until D1 migrations 0031/0032 are explicitly applied; no live pairing or instruction session has been tested yet. This document records the prototype contract, not a production guarantee.
 
 ## Ownership
 
