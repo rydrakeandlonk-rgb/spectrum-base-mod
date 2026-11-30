@@ -50,7 +50,7 @@ public sealed class BaseModPairingClient
             new StringContent(startPayload, Encoding.UTF8, "application/json"),
             cancellationToken).ConfigureAwait(false);
 
-        var startJson = await startResponse.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var startJson = await startResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
         if (!startResponse.IsSuccessStatusCode)
             throw CreateWorkerException(startResponse.StatusCode, startJson, "Could not start Base Mod pairing.");
 
@@ -144,7 +144,19 @@ public sealed class BaseModPairingClient
     }
 }
 
-public sealed record PairingCodeInfo(string InstallationId, string Code, DateTimeOffset ExpiresAt);
+public sealed class PairingCodeInfo
+{
+    public PairingCodeInfo(string installationId, string code, DateTimeOffset expiresAt)
+    {
+        InstallationId = installationId;
+        Code = code;
+        ExpiresAt = expiresAt;
+    }
+
+    public string InstallationId { get; }
+    public string Code { get; }
+    public DateTimeOffset ExpiresAt { get; }
+}
 
 /// <summary>Paired identity plus its one-time-issued installation credential.</summary>
 public sealed class PairedInstallation
