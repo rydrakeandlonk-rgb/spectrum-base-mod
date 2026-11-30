@@ -28,27 +28,23 @@ public sealed class InstructionProcessor
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (!string.IsNullOrWhiteSpace(instruction?.InstructionId))
-            {
-                var existing = await _resultStore.GetCompletedAsync(
-                    instruction.InstructionId, cancellationToken).ConfigureAwait(false);
-                if (existing is not null)
-                    return existing;
-            }
-
             var validation = InstructionValidator.Validate(instruction, _installation, DateTimeOffset.UtcNow);
             if (!validation.IsValid)
             {
-                var rejected = CreateAcknowledgement(
+                // Never cache a rejection for an untrusted/mismatched envelope:
+                // it must not overwrite a previously completed valid instruction.
+                return CreateAcknowledgement(
                     instruction?.InstructionId ?? string.Empty,
                     "rejected",
                     validation.ReasonCode);
-                if (!string.IsNullOrWhiteSpace(rejected.InstructionId))
-                    await _resultStore.SaveCompletedAsync(rejected, cancellationToken).ConfigureAwait(false);
-                return rejected;
             }
 
-            var message = instruction!.Payload["message"];
+            var existing = await _resultStore.GetCompletedAsync(
+                instruction!.InstructionId, cancellationToken).ConfigureAwait(false);
+            if (existing is not null)
+                return existing;
+
+            var message = instruction.Payload["message"];
             _logger.Info(
                 $"Spectrum instruction handled | instruction_id={instruction.InstructionId} " +
                 $"event_id={instruction.Source.EventId} " +
