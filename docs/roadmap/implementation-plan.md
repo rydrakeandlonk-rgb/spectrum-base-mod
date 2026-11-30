@@ -17,19 +17,20 @@
 - [x] Add bounded snake_case JSON serialization.
 - [x] Add logging-only instruction processing and duplicate-result store abstraction.
 - [x] Add transport interface and shared receive/process/acknowledge runtime loop.
-- [x] Add fake-transport tests for successful delivery, acknowledgement, cancellation and concurrent-run protection.
+- [x] Add fake-transport tests for delivery, acknowledgement, cancellation and concurrent-run protection.
+- [x] Add bounded file-backed acknowledgement storage with restart persistence and corruption/size guards.
 - [x] Add game manifest model, validator, JSON Schema and sample.
-- [x] Add GitHub Actions restore/build/test workflow.
-- [ ] Add durable loader-specific installation and result storage before claiming restart-safe deduplication.
+- [x] Add GitHub Actions restore/build/test workflow; 24 tests pass.
+- [ ] Add loader-specific secure storage for paired credentials.
 
-**Current exit criteria:** The loader-independent runtime and manifest are testable without a live Worker. CI must pass on this branch.
+**Current exit criteria:** Loader-independent runtime and manifest are testable without a live Worker. A loader adapter must supply private storage paths and a real transport.
 
 ## Phase 2 — Game registry and generic Control Center page
 
 - [x] Define public game metadata and validation rules.
 - [x] Document secure, idempotent registration workflow and trust boundaries.
 - [ ] Implement authenticated registration endpoint.
-- [ ] Add registry storage to the existing Control Center D1 database after migration-state reconciliation and disposable-D1 testing.
+- [ ] Add registry storage to existing Control Center D1 after migration-state reconciliation and disposable-D1 testing.
 - [ ] Add generic registry-backed game navigation and detail page while preserving existing game pages.
 - [ ] Reuse the existing Control Center-to-Game Mods service binding.
 
@@ -38,8 +39,8 @@
 ## Phase 3 — Shared pairing and connection transport
 
 - [x] Define loader-independent transport interface.
-- [ ] Add a generic base-mod session adapter to the existing Game Mods Worker.
-- [ ] Use a separate BaseModSession Durable Object class rather than mixing generic state into existing game sessions.
+- [ ] Add generic base-mod session adapter to the existing Game Mods Worker.
+- [ ] Use a separate BaseModSession Durable Object rather than mixing generic state into existing game sessions.
 - [ ] Finalise pairing and installation identity, including multiple-installation policy.
 - [ ] Implement authenticated WebSocket transport, reconnect, heartbeat and revocation.
 - [ ] Implement generic instruction ingress, routing, deduplication, queue and acknowledgement.
