@@ -55,9 +55,11 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
         ThrowIfDisposed();
         if (acknowledgement is null)
             throw new ArgumentNullException(nameof(acknowledgement));
-        if (string.IsNullOrWhiteSpace(acknowledgement.InstructionId) ||
-            acknowledgement.InstructionId.Length > 128)
-            throw new ArgumentException("A valid instruction ID is required.", nameof(acknowledgement));
+        if (!IsSafeInstructionId(acknowledgement.InstructionId) ||
+            acknowledgement.Status != "handled" ||
+            acknowledgement.Handler != "diagnostic.log" ||
+            acknowledgement.HandledAt == default)
+            throw new ArgumentException("Only valid handled diagnostic acknowledgements can be stored.", nameof(acknowledgement));
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -104,8 +106,10 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
 
         if (loaded.Count > _maximumRecords ||
             loaded.Any(item => item is null ||
-                string.IsNullOrWhiteSpace(item.InstructionId) ||
-                item.InstructionId.Length > 128) ||
+                !IsSafeInstructionId(item.InstructionId) ||
+                item.Status != "handled" ||
+                item.Handler != "diagnostic.log" ||
+                item.HandledAt == default) ||
             loaded.Select(item => item.InstructionId).Distinct(StringComparer.Ordinal).Count() != loaded.Count)
             throw new InvalidDataException("Instruction result store contains invalid or excessive records.");
 
@@ -140,6 +144,12 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
                 File.Delete(temporaryPath);
         }
     }
+
+    private static bool IsSafeInstructionId(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= 128 &&
+        value.All(character => char.IsLetterOrDigit(character) ||
+            character is '-' or '_' or ':' or '.');
 
     private void ThrowIfDisposed()
     {
