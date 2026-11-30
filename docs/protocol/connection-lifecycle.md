@@ -1,6 +1,6 @@
 # Base Mod Connection Lifecycle — Draft
 
-**Status:** The initial installation-scoped Durable Object transport prototype is implemented on the separate `spectrum-cloudflare` feature branch, but is not merged or deployed. Browser-facing pairing, SDK transport integration and end-to-end routing remain outstanding.  
+**Status:** The initial installation-scoped Durable Object transport is merged to `spectrum-cloudflare` main and the Game Mods Worker is deployed. Control Center remains held pending explicit D1 migrations 0031/0032; live pairing and instruction delivery have not yet been tested. Browser-facing pairing, SDK transport integration and end-to-end routing remain outstanding.  
 **Purpose:** Define the common lifecycle that the SDK transport and existing Game Mods Worker adapter will implement.
 
 ## Design constraints
