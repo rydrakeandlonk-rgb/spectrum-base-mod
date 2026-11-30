@@ -1,6 +1,6 @@
 # Base Mod Connection Lifecycle — Draft
 
-**Status:** Proposed client/server contract; no deployed endpoints or WebSocket adapter yet.  
+**Status:** The initial installation-scoped Durable Object transport prototype is implemented on the separate `spectrum-cloudflare` feature branch, but is not merged or deployed. Browser-facing pairing, SDK transport integration and end-to-end routing remain outstanding.  
 **Purpose:** Define the common lifecycle that the SDK transport and existing Game Mods Worker adapter will implement.
 
 ## Design constraints
@@ -25,7 +25,7 @@
 5. The mod receives an installation-scoped credential once, over the approved pairing channel.
 6. The server stores only a credential hash and metadata needed to authenticate/revoke the installation.
 
-The pairing transport and exact endpoint names remain open until the generic Worker adapter is implemented. Pairing codes must be short-lived, single-use, rate-limited and bound to one pending request.
+The generic Worker transport prototype now has installation-scoped provision, revoke, status and instruction routes. Browser-facing pairing request/approval and one-time credential issuance are still open. Pairing codes must be short-lived, single-use, rate-limited and bound to one pending request.
 
 ### 2. Authenticated connection
 
@@ -89,14 +89,14 @@ The instruction and acknowledgement body schemas are defined in [Instruction Env
 
 All frames must have a bounded size and explicit protocol version. Unknown message types must not trigger arbitrary dispatch or gameplay behaviour.
 
-## Still to resolve before Worker implementation
+## Still to resolve before production pairing and end-to-end use
 
 1. Exact pairing and WebSocket routes, based on the current Worker router and auth patterns.
 2. Whether one broadcaster/game can have multiple paired installations and how a redemption selects recipients.
 3. Exact credential format, rotation, expiry and revocation mechanics.
 4. Whether a server-side session-ready response includes the protocol version selected by negotiation or the only supported version.
 5. Queue capacity, delivery retry cadence, acknowledgement timeout and retention policy.
-6. Whether session state can be represented in a new BaseModSession Durable Object without adding D1 heartbeat writes.
+6. Validate the new `BaseModSession` Durable Object, binding and WebSocket lifecycle through Wrangler dry-run and runtime tests; avoid D1 heartbeat writes.
 7. The exact registration trust mechanism (GitHub App/OIDC exchange versus one-time admin-issued setup grant).
 
-No routes, database schema, Durable Object binding or production configuration should change until these are resolved and tested in a disposable environment.
+The prototype adds a draft D1 registry migration and a new `BaseModSession` Durable Object binding on an isolated feature branch. Neither is applied or deployed. Production configuration must remain unchanged until CI, disposable D1 tests, review and the approved deployment workflow succeed.
