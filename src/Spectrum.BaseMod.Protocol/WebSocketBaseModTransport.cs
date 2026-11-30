@@ -158,15 +158,28 @@ public sealed class WebSocketBaseModTransport : IBaseModTransport, IDisposable
 
     private async Task HeartbeatLoopAsync(CancellationToken cancellationToken)
     {
-        while (true)
+        try
         {
-            await Task.Delay(_heartbeatInterval, cancellationToken).ConfigureAwait(false);
-            var ping = JsonSerializer.Serialize(new
+            while (true)
             {
-                type = "session.ping",
-                ping_id = Guid.NewGuid().ToString("D")
-            });
-            await SendTextAsync(ping, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(_heartbeatInterval, cancellationToken).ConfigureAwait(false);
+                var ping = JsonSerializer.Serialize(new
+                {
+                    type = "session.ping",
+                    ping_id = Guid.NewGuid().ToString("D")
+                });
+                await SendTextAsync(ping, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch
+        {
+            // Wake the receive loop so the runtime can enter its normal cleanup path.
+            try { _socket?.Abort(); } catch { }
+            throw;
         }
     }
 
