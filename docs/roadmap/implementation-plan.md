@@ -46,7 +46,7 @@
 - [ ] Implement generic instruction ingress, routing, deduplication, queue and acknowledgement.
 - [ ] Add integration tests against a local Worker/test harness.
 
-**Exit criteria:** The code paths and automated tests exist. A live deployed pairing → WebSocket → diagnostic log → acknowledgement test remains outstanding.
+**Exit criteria:** The code paths and automated tests exist. The Windows logging acceptance harness is built in CI. A live deployed pairing → WebSocket → diagnostic log → acknowledgement test remains outstanding.
 
 ## Phase 4 — Loader template and project generation
 
