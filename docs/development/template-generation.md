@@ -4,60 +4,55 @@
 
 ## Desired developer experience
 
-1. Open the Spectrum Base Mod template repository.
-2. Use the GitHub template to create a new game repository.
-3. Run a guided setup workflow and provide the game's metadata.
-4. Generate the game-specific project configuration and minimal adapter.
-5. Register the game with Spectrum Control Center.
-6. Control Center creates a game entry using its generic game-page template.
-7. Build and install the generated mod.
-8. Pair the installation through Control Center.
-9. Confirm connection diagnostics.
-10. Redeem the configured test Channel Point reward.
-11. Confirm the mod logs receipt and Control Center records acknowledgement.
+1. Create a new repository from the Spectrum Base Mod template.
+2. Run guided setup and provide game metadata and loader profile.
+3. Generate the game-specific project configuration and minimal adapter.
+4. Register the game with Spectrum Control Center.
+5. Control Center creates a generic game page from the shared page template.
+6. Build and install the generated mod.
+7. Pair the installation through Control Center.
+8. Confirm connection diagnostics.
+9. Redeem the configured test Channel Point reward.
+10. Confirm the mod logs receipt and Control Center records acknowledgement.
 
-## Important distinction
+## GitHub template versus registration
 
-GitHub's template feature creates a repository copy. It does not, by itself, register a game or create a Control Center page. That requires an explicit registration workflow and a protected Control Center API.
+GitHub's template feature only creates a repository copy. It cannot register a game or create a Control Center page. Those require a protected registration API and an authorised setup workflow.
 
 ## Metadata
 
-The setup flow should collect and validate at least:
+Collect and validate:
 
 - Stable game ID (lowercase, URL-safe, unique).
-- Game display name.
-- Mod display name.
-- Mod repository URL.
-- Game loader/runtime and supported version range.
+- Game display name and mod display name.
+- Game/mod repository URLs.
+- Loader/runtime profile and supported version range.
 - Protocol compatibility version.
-- Optional icon/branding and installation instructions.
+- Optional icon/branding and installation guidance.
 
-Avoid collecting secrets as ordinary template inputs.
+The loader profile must be explicit. Do not infer BepInEx, SMAPI or another loader solely from the game name.
 
 ## Registration security
 
-The registration flow must be explicitly authorised. Prefer a short-lived, narrowly scoped registration credential or an approved GitHub App/OIDC-based exchange over a long-lived shared secret committed to the generated repository.
-
-The Control Center must validate metadata, enforce stable game-ID uniqueness, and record who/what registered the game. Registration must be safe to retry without creating duplicate game entries.
+Prefer a short-lived, narrowly scoped registration credential or an approved GitHub App/OIDC exchange over a long-lived shared secret committed to a generated repository. Validate metadata, enforce game-ID uniqueness and make registration idempotent. Record registration provenance.
 
 ## Generic game page
 
-The generated page should initially expose only the shared capabilities:
+Initially expose shared capabilities only:
 
 - Registered game identity and mod version.
-- Pairing instructions and approval status.
-- Current installation/session connection state.
-- Last heartbeat/last seen information.
-- Protocol compatibility and basic diagnostics.
+- Pairing instructions and approval state.
+- Installation/session connection state and last seen.
+- Protocol compatibility and diagnostics.
 - Test reward mapping/status.
-- Recent instruction delivery and acknowledgement results.
+- Recent instruction delivery and acknowledgement outcomes.
 
-Game-specific controls can be added later through explicit extension points. Do not build a bespoke page for every new game.
+Game-specific controls require explicit extension points; do not create bespoke pages for each game.
 
 ## Template repository hygiene
 
 - Keep the template free of game-specific assets and secrets.
-- Mark every placeholder clearly.
-- Include a setup validation step that fails on unfilled required metadata.
-- Ensure generated projects receive a new game ID and repository identity.
-- Keep the base template's own identity distinct from every generated game.
+- Mark placeholders clearly and fail setup when required metadata is missing.
+- Generate a new game ID and repository identity for every project.
+- Keep the base template's own identity separate from generated games.
+- Include CI build/test validation before enabling GitHub's Template Repository setting.
