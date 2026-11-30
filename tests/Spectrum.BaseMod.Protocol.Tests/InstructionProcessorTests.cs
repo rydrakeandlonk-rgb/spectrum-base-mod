@@ -1,4 +1,5 @@
 using Spectrum.BaseMod.Protocol;
+using Xunit;
 
 namespace Spectrum.BaseMod.Protocol.Tests;
 
