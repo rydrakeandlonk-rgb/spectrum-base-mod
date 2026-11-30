@@ -1,81 +1,79 @@
 # Implementation Roadmap
 
-**Status:** Planning baseline  
-**Rule:** No production runtime changes until the relevant design and acceptance criteria are agreed.
+**Status:** Active foundation build  
+**Rule:** Build the new foundation in this repository; do not migrate or alter existing game mods.
 
-## Phase 0 — Foundation documentation
+## Phase 0 — Platform reconciliation and protocol
 
 - [x] Establish this repository as the home of the base-mod project.
-- [x] Record the clean-slate scope and keep existing mods out of migration scope.
-- [x] Record central redemptions, pairing, and logging-first decisions.
-- [x] Define component boundaries and the initial instruction contract.
-- [ ] Reconcile protocol details against the current Game Mods Worker audit.
-- [ ] Record remaining open questions and finalise the first implementation design.
+- [x] Record clean-slate scope and central-redemption/pairing/logging-first decisions.
+- [x] Audit Event Hub redemption forwarding and Game Mods Worker pairing/session/acknowledgement patterns.
+- [x] Record current PEAK, R.E.P.O. and Stardew differences.
+- [x] Define the proposed instruction envelope, identity model and protocol-level acknowledgement.
+- [x] Define the game-adapter boundary and first end-to-end test plan.
+- [ ] Confirm final protocol details against the registration and generic gateway design.
 
-## Phase 1 — Game registry and generic Control Center page
+## Phase 1 — SDK protocol core and test harness
 
-- Define the game metadata schema and stable game ID rules.
-- Design a protected, idempotent game-registration endpoint.
-- Design how the generic Control Center page discovers and displays registered games.
-- Define registration authorisation and credential lifecycle.
-- Verify that the design reuses existing Control Center storage and routing patterns.
+- Implement typed instruction/acknowledgement models and strict validation.
+- Implement idempotent instruction handling and structured diagnostic logging.
+- Add unit tests for valid, invalid, duplicate, expired and mismatched-target instructions.
+- Add CI build/test workflow.
+- Keep transport behind an interface until the generic Game Mods routes are designed.
 
-**Exit criteria:** A test game can be registered safely and appears as a generic game page without a bespoke page implementation.
+**Exit criteria:** SDK core builds and passes tests; a local harness can handle a synthetic instruction exactly once and produce a correlated acknowledgement.
 
-## Phase 2 — Shared connection protocol
+## Phase 2 — Game registry and generic Control Center page
+
+- Define validated game metadata and stable game ID rules.
+- Design an authenticated, idempotent registration endpoint.
+- Design generic game-page discovery/rendering and diagnostics.
+- Reuse existing Control Center storage and routing patterns; no new Worker unless source audit proves it necessary.
+
+**Exit criteria:** A test game can be registered safely and appears as a generic game page without bespoke page code.
+
+## Phase 3 — Shared pairing and connection transport
 
 - Finalise pairing and installation identity.
-- Finalise session creation, reconnect, heartbeat, and disconnect semantics.
-- Finalise instruction envelope, acknowledgement schema, expiry, and retry behaviour.
-- Define safe diagnostics and logging fields.
-- Align the design with the existing Game Mods Worker without breaking current integrations.
+- Finalise session creation, reconnect, heartbeat and revocation.
+- Implement generic instruction ingress, routing, deduplication, queue and acknowledgement.
+- Preserve broadcaster identity through every stage.
+- Add integration tests against a local Worker/test harness.
 
-**Exit criteria:** Protocol contract and server/client responsibilities are documented and testable.
+**Exit criteria:** A test installation can pair, connect, receive and acknowledge a diagnostic instruction.
 
-## Phase 3 — Base mod runtime
+## Phase 4 — Loader template and project generation
 
-- Create the shared SDK/runtime structure.
-- Implement pairing and connection lifecycle.
-- Implement structured diagnostics.
-- Implement the logging-only instruction handler.
-- Implement acknowledgement and duplicate handling.
-- Add automated tests for protocol and lifecycle behaviour.
-
-**Exit criteria:** A local test harness can connect a base mod, deliver a test instruction, log receipt, and verify acknowledgement.
-
-## Phase 4 — GitHub template and registration automation
-
-- Enable/use GitHub Template Repository behaviour.
-- Add guided project setup and metadata validation.
-- Generate game-specific configuration and adapter placeholders.
+- Add the first loader bootstrap profile after confirming the chosen target game.
+- Add guided metadata setup and project generation.
 - Add secure Control Center registration.
 - Add build/package workflow and setup documentation.
+- Enable GitHub Template Repository only after the scaffold is validated.
 
-**Exit criteria:** A new game repository can be generated and registered without hand-editing platform internals.
+**Exit criteria:** A fresh game repository can be generated, built, registered and paired without hand-editing platform internals.
 
-## Phase 5 — First real-game proof
+## Phase 5 — Real-game proof
 
 - Select a first game and confirm its loader/runtime.
 - Generate a fresh project from the template.
 - Build and install it in the game.
 - Pair it with Control Center.
 - Redeem the test Channel Point reward.
-- Verify mod log receipt and Control Center acknowledgement.
+- Verify one diagnostic log and one correlated acknowledgement.
 
-**Exit criteria:** The full Twitch-to-mod logging-only acceptance test passes in a real game.
+**Exit criteria:** The logging-only end-to-end acceptance test passes in a real game.
 
 ## Phase 6 — Future game-specific features
 
-Only after the logging-only foundation is proven should a game project add gameplay actions. Keep those actions in the game's adapter or feature modules; do not move game-specific mechanics into the shared transport SDK.
+Only after the logging-only foundation is proven should a game project add gameplay actions. Keep gameplay mechanics in game-specific adapters or feature modules.
 
-## First end-to-end acceptance test
+## Acceptance test
 
-1. Generate a blank game project from this template.
-2. Register the game and confirm its Control Center page exists.
+1. Generate a blank game project.
+2. Register it and confirm its generic Control Center page exists.
 3. Build and install the mod.
-4. Launch the game and pair the installation.
-5. Confirm the page reports a healthy connection.
-6. Redeem the configured test reward on the linked Twitch channel.
-7. Confirm the mod log records the instruction ID and receipt.
-8. Confirm Control Center displays the matching acknowledgement.
-9. Confirm no gameplay action occurred.
+4. Pair the installation and confirm connection health.
+5. Redeem the configured test reward on the linked Twitch channel.
+6. Confirm the mod logs the instruction once.
+7. Confirm Control Center displays the matching acknowledgement.
+8. Confirm no gameplay action occurred.
