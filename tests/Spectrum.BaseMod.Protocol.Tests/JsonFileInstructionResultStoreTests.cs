@@ -54,6 +54,25 @@ public sealed class JsonFileInstructionResultStoreTests
     }
 
     [Fact]
+    public async Task StoreRejectsNonHandledAcknowledgements()
+    {
+        var path = NewStorePath();
+        try
+        {
+            using var store = new JsonFileInstructionResultStore(path);
+            var acknowledgement = CreateAcknowledgement("not-handled");
+            acknowledgement.Status = "rejected";
+
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => store.SaveCompletedAsync(acknowledgement, CancellationToken.None));
+        }
+        finally
+        {
+            DeleteStore(path);
+        }
+    }
+
+    [Fact]
     public async Task CorruptStoreFailsClosedInsteadOfSilentlyDiscardingDeduplicationState()
     {
         var path = NewStorePath();
