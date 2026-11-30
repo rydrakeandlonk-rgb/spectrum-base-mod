@@ -25,7 +25,7 @@ The loader-independent SDK slice now includes:
 - A shared receive/process/acknowledge runtime loop behind a transport interface.
 - A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
-- 24 automated tests, including fake-transport, persistence, validation and protocol tests.
+- 25 automated tests, including fake-transport, persistence, validation and protocol tests.
 
 The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
 
