@@ -6,6 +6,7 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 
 - [System overview](architecture/system-overview.md) — end-to-end architecture, identity model, and component responsibilities.
 - [Platform boundaries](architecture/platform-boundaries.md) — source-of-truth ownership and security boundaries.
+- [Current platform reconciliation](architecture/current-platform-reconciliation.md) — source-level findings from Event Hub and the existing Game Mods Worker.
 
 ## Decisions
 
@@ -13,14 +14,17 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 - [ADR 0002: Centralised Twitch redemptions](decisions/0002-central-redemptions.md)
 - [ADR 0003: Pairing and installation identity](decisions/0003-pairing-and-identity.md)
 - [ADR 0004: Logging-first template](decisions/0004-logging-first-template.md)
+- [ADR 0005: Shared runtime target framework](decisions/0005-shared-runtime-target.md)
 
 ## Protocol
 
-- [Instruction envelope](protocol/instruction-envelope.md) — initial draft of instruction and acknowledgement requirements.
+- [Instruction envelope](protocol/instruction-envelope.md) — proposed base protocol v1, identity rules, idempotency and receipt acknowledgement.
 
 ## Development
 
 - [Template generation and game registration](development/template-generation.md)
+- [Game adapter contract](development/game-adapter-contract.md)
+- [Logging-first end-to-end test plan](development/testing-strategy.md)
 
 ## Roadmap
 
@@ -28,4 +32,4 @@ This directory is the design and implementation reference for Spectrum Base Mod.
 
 ## Status
 
-The documentation baseline is under review in [PR #1](https://github.com/rydrakeandlonk-rgb/spectrum-base-mod/pull/1). Protocol details remain proposals until reconciled with the current Spectrum Game Mods Worker implementation.
+The documentation baseline and source reconciliation are under review in [PR #1](https://github.com/rydrakeandlonk-rgb/spectrum-base-mod/pull/1). The proposed protocol is not deployed. No existing mod, Worker, EventSub setting or production database has been changed.
