@@ -77,3 +77,6 @@ Acknowledgements are correlated to the authenticated socket and instruction ID. 
 - Review the Worker route and authentication boundary.
 - Apply the D1 migration only through the repository's confirmed migration workflow after review.
 - Deploy through the coordinated platform release workflow and verify health/build SHA before attempting pairing.
+
+
+The Control Center management API also provides administrator-only `GET /api/admin/mod-games/{game_id}/installations` and `POST /api/admin/mod-games/installations/{installation_id}/revoke`. Revocation calls the existing Game Mods Worker, closes the live socket and marks the D1 installation record revoked. Installation status views omit credential hashes.
