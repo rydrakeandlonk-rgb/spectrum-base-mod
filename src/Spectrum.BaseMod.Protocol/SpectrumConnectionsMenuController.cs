@@ -14,6 +14,7 @@ public interface ISpectrumConnectionsMenuHost
     void SetVisible(bool visible);
     void Render(BaseModConnectionSnapshot snapshot);
     void OpenBrowser(Uri authorizationUri);
+    void DispatchToMainThread(Action action);
 }
 
 /// <summary>
@@ -78,7 +79,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
     {
         try
         {
-            await _connectionService.ConnectAsync(_host.OpenBrowser).ConfigureAwait(false);
+            await _connectionService.ConnectAsync(uri => _host.DispatchToMainThread(() => _host.OpenBrowser(uri))).ConfigureAwait(false);
         }
         catch
         {
@@ -94,7 +95,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
 
     private void OnStateChanged(BaseModConnectionSnapshot snapshot)
     {
-        if (_visible) _host.Render(snapshot);
+        if (_visible) _host.DispatchToMainThread(() => _host.Render(snapshot));
     }
 
     private void ThrowIfDisposed()
