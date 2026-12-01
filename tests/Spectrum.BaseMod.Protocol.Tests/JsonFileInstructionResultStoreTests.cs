@@ -54,17 +54,29 @@ public sealed class JsonFileInstructionResultStoreTests
     }
 
     [Fact]
-    public async Task StoreRejectsNonHandledAcknowledgements()
+    public async Task StorePersistsRejectedAndFailedAcknowledgementsForIdempotentDispatch()
     {
         var path = NewStorePath();
         try
         {
-            using var store = new JsonFileInstructionResultStore(path);
-            var acknowledgement = CreateAcknowledgement("not-handled");
-            acknowledgement.Status = "rejected";
+            using (var store = new JsonFileInstructionResultStore(path))
+            {
+                var rejected = CreateAcknowledgement("rejected-1");
+                rejected.Status = "rejected";
+                rejected.Handler = "game.spawn";
+                rejected.ReasonCode = "unsupported_target";
+                await store.SaveCompletedAsync(rejected, CancellationToken.None);
 
-            await Assert.ThrowsAsync<ArgumentException>(
-                () => store.SaveCompletedAsync(acknowledgement, CancellationToken.None));
+                var failed = CreateAcknowledgement("failed-1");
+                failed.Status = "failed";
+                failed.Handler = "game.spawn";
+                failed.ReasonCode = "handler_exception";
+                await store.SaveCompletedAsync(failed, CancellationToken.None);
+            }
+
+            using var reopened = new JsonFileInstructionResultStore(path);
+            Assert.Equal("rejected", (await reopened.GetCompletedAsync("rejected-1", CancellationToken.None))!.Status);
+            Assert.Equal("failed", (await reopened.GetCompletedAsync("failed-1", CancellationToken.None))!.Status);
         }
         finally
         {
