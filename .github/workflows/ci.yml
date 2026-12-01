@@ -26,6 +26,39 @@ jobs:
       - name: Build empty game-mod template
         run: dotnet build templates/Spectrum.GameMod.Template/Spectrum.GameMod.Template.csproj --configuration Release
 
+      - name: Download Unity reference assemblies for the generic BepInEx adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          reference_dir="templates/Spectrum.GameMod.Template.BepInEx/reference-assemblies"
+          mkdir -p "${reference_dir}"
+          for assembly in UnityEngine.dll UnityEngine.CoreModule.dll UnityEngine.IMGUIModule.dll UnityEngine.InputLegacyModule.dll; do
+            curl --fail --location --retry 3 \
+              "https://raw.githubusercontent.com/rydrakeandlonk-rgb/spectrum-REPO-mod/main/Uploads/Managed/${assembly}" \
+              --output "${reference_dir}/${assembly}"
+          done
+
+      - name: Build BepInEx empty game-mod adapter
+        run: dotnet build templates/Spectrum.GameMod.Template.BepInEx/Spectrum.BaseMod.BepInEx.csproj --configuration Release -p:GameManagedPath="${{ github.workspace }}/templates/Spectrum.GameMod.Template.BepInEx/reference-assemblies"
+
+      - name: Package installable empty BepInEx template
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="artifacts/spectrum-base-mod-empty-bepinex-template"
+          mkdir -p "${stage}/BepInEx/plugins/SpectrumBaseMod"
+          cp templates/Spectrum.GameMod.Template.BepInEx/bin/Release/netstandard2.1/*.dll "${stage}/BepInEx/plugins/SpectrumBaseMod/"
+          cp templates/Spectrum.GameMod.Template.BepInEx/README.md "${stage}/README.md"
+          (cd "${stage}" && zip -qr "../spectrum-base-mod-empty-bepinex-template.zip" .)
+
+      - name: Upload installable empty BepInEx template
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-base-mod-empty-bepinex-template
+          path: artifacts/spectrum-base-mod-empty-bepinex-template.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Build logging acceptance harness
         run: dotnet build examples/Spectrum.BaseMod.LoggingHarness/Spectrum.BaseMod.LoggingHarness.csproj --configuration Release
 
