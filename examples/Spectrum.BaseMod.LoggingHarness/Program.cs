@@ -63,7 +63,7 @@ internal static class Program
                     Console.WriteLine();
                 });
             await credentialStore.SaveAsync(installation);
-            Console.WriteLine("Pairing complete. The installation credential is protected with Windows DPAPI.");
+            Console.WriteLine("Authorization complete. The installation credential is protected with Windows DPAPI.");
         }
         else
         {
