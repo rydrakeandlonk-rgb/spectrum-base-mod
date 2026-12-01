@@ -25,6 +25,12 @@ public sealed class BaseModRuntime
         _processor = processor ?? throw new ArgumentNullException(nameof(processor));
     }
 
+    private void PublishState(BaseModRuntimeState state)
+    {
+        try { StateChanged?.Invoke(state); }
+        catch { /* Observers must not interrupt transport cleanup or delivery. */ }
+    }
+
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
@@ -33,10 +39,10 @@ public sealed class BaseModRuntime
         var connected = false;
         try
         {
-            StateChanged?.Invoke(BaseModRuntimeState.Connecting);
+            PublishState(BaseModRuntimeState.Connecting);
             await _transport.ConnectAsync(_installation, cancellationToken).ConfigureAwait(false);
             connected = true;
-            StateChanged?.Invoke(BaseModRuntimeState.Connected);
+            PublishState(BaseModRuntimeState.Connected);
 
             await foreach (var instruction in _transport
                 .ReadInstructionsAsync(cancellationToken)
@@ -62,7 +68,7 @@ public sealed class BaseModRuntime
             }
             finally
             {
-                StateChanged?.Invoke(BaseModRuntimeState.Disconnected);
+                PublishState(BaseModRuntimeState.Disconnected);
                 Volatile.Write(ref _isRunning, 0);
             }
         }
