@@ -78,10 +78,10 @@ public sealed class BaseModConnectionService
         {
             if (_connectionTask is { IsCompleted: false }) return;
 
-            SetState(BaseModConnectionState.Authorizing);
             var installation = await _credentialStore.LoadAsync(_gameId, cancellationToken).ConfigureAwait(false);
             if (installation is null)
             {
+                SetState(BaseModConnectionState.Authorizing);
                 var authorizationClient = new BaseModAuthorizationClient(
                     _httpClient, _workerBaseUri, controlCenterBaseUri: _controlCenterBaseUri);
                 installation = await authorizationClient.AuthorizeAsync(
@@ -89,11 +89,7 @@ public sealed class BaseModConnectionService
                 await _credentialStore.SaveAsync(installation, cancellationToken).ConfigureAwait(false);
             }
 
-            _runtime = _runtimeFactory(installation);
-            _runtime.StateChanged += OnRuntimeStateChanged;
-            _connectionCancellation = new CancellationTokenSource();
-            SetState(BaseModConnectionState.Connecting);
-            _connectionTask = RunConnectionLoopAsync(_runtime, _connectionCancellation.Token);
+            StartRuntime(installation);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -109,6 +105,45 @@ public sealed class BaseModConnectionService
         {
             _lifecycleGate.Release();
         }
+    }
+
+    /// <summary>
+    /// Reconnects using an existing protected credential without opening a browser.
+    /// Returns false when this game has never been authorized on this installation.
+    /// </summary>
+    public async Task<bool> ReconnectSavedAsync(CancellationToken cancellationToken = default)
+    {
+        await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (_connectionTask is { IsCompleted: false }) return true;
+            var installation = await _credentialStore.LoadAsync(_gameId, cancellationToken).ConfigureAwait(false);
+            if (installation is null)
+            {
+                SetState(BaseModConnectionState.Disconnected);
+                return false;
+            }
+            StartRuntime(installation);
+            return true;
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            SetState(BaseModConnectionState.Error, SafeDetail(error.Message));
+            throw;
+        }
+        finally
+        {
+            _lifecycleGate.Release();
+        }
+    }
+
+    private void StartRuntime(PairedInstallation installation)
+    {
+        _runtime = _runtimeFactory(installation);
+        _runtime.StateChanged += OnRuntimeStateChanged;
+        _connectionCancellation = new CancellationTokenSource();
+        SetState(BaseModConnectionState.Connecting);
+        _connectionTask = RunConnectionLoopAsync(_runtime, _connectionCancellation.Token);
     }
 
     /// <summary>Disconnects this running game process but retains its authorized credential.</summary>
