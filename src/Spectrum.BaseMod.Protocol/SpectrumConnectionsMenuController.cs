@@ -47,7 +47,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
         ThrowIfDisposed();
         _visible = !_visible;
         _host.SetVisible(_visible);
-        if (_visible) _host.Render(_connectionService.Snapshot);
+        if (_visible) _host.Render(SpectrumConnectionsMenuModel.FromSnapshot(_connectionService.Snapshot));
     }
 
     public void Show()
@@ -55,7 +55,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
         ThrowIfDisposed();
         _visible = true;
         _host.SetVisible(true);
-        _host.Render(_connectionService.Snapshot);
+        _host.Render(SpectrumConnectionsMenuModel.FromSnapshot(_connectionService.Snapshot));
     }
 
     public void Hide()
