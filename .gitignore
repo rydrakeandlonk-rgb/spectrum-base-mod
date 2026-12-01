@@ -1,0 +1,4 @@
+**/bin/
+**/obj/
+artifacts/
+templates/Spectrum.GameMod.Template.BepInEx/reference-assemblies/
