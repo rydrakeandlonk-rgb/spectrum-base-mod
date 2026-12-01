@@ -2,7 +2,7 @@
 
 The reusable starting point for new Spectrum game mods.
 
-Spectrum Base Mod provides the shared connection, pairing, Twitch redemption delivery, diagnostics, logging, and acknowledgement foundation that future Spectrum game integrations can build on.
+Spectrum Base Mod provides the shared connection, browser authorization, Twitch redemption delivery, diagnostics, logging, and acknowledgement foundation that future Spectrum game integrations can build on.
 
 It is intentionally **not a gameplay mod**. A newly generated game project should be able to connect to Spectrum Control Center, receive a test Channel Point redemption, log that it was received, and acknowledge it before any game-specific gameplay behaviour is added.
 
@@ -12,7 +12,7 @@ It is intentionally **not a gameplay mod**. A newly generated game project shoul
 - Keep Twitch authentication and reward management centralised in Spectrum Control Center.
 - Use the existing Spectrum Event Hub and Game Mods Worker rather than creating duplicate infrastructure.
 - Give each game a generated Control Center page from registered game metadata.
-- Standardise pairing, connection lifecycle, instruction envelopes, diagnostics, logging, and acknowledgements.
+- Standardise browser authorization, connection lifecycle, instruction envelopes, diagnostics, logging, and acknowledgements.
 - Keep game-specific APIs and gameplay behaviour in small game adapters, outside the shared protocol.
 - Leave existing PEAK, R.E.P.O., and Stardew Valley mods untouched.
 
@@ -23,16 +23,16 @@ The loader-independent SDK slice now includes:
 - .NET Standard 2.1 protocol models, identity/expiry validation and bounded JSON serialization.
 - Logging-only instruction processing with a duplicate-result store abstraction.
 - A shared receive/process/acknowledge runtime loop behind a transport interface.
-- A mod-initiated one-time pairing client that displays the approval code, polls for approval and receives the credential once.
+- A mod-initiated browser authorization client that opens Spectrum Control Center, waits for approval and receives the installation credential once without asking the player to enter a code.
 - An authenticated WebSocket transport that validates `session.ready`, streams SDK v1 instructions, sends acknowledgements and emits heartbeats.
 - An adapter-facing secure credential-store interface; the actual protected storage implementation remains loader-specific.
 - A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
-- 29 automated tests, including fake-transport, persistence, validation, pairing-client and WebSocket identity tests.
+- 29 automated tests, including fake-transport, persistence, validation, browser-authorization and WebSocket identity tests.
 
 The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
 
-This is not yet an installable game mod. No live transport, pairing, Control Center registry or loader bootstrap is implemented yet.
+The shared protocol and transport foundation is implemented, and browser-based authorization is being integrated. The reusable in-game Connections Menu and a complete loader-specific empty mod template are still required before the project is considered ready for new game development.
 
 ## Architecture at a glance
 
@@ -67,4 +67,4 @@ GitHub Actions runs restore, build and tests on pushes and pull requests.
 
 ## Guiding rule
 
-**Standardise the connection, not the gameplay.** The shared foundation owns pairing, transport, diagnostics, logging and acknowledgements. Each game's adapter owns only the game-specific integration needed to run inside that game.
+**Standardise the connection, not the gameplay.** The shared foundation owns account authorization, installation identity, transport, diagnostics, logging and acknowledgements. Each game's adapter owns only the game-specific integration needed to run inside that game.
