@@ -39,7 +39,7 @@ dotnet run -- --game-id base-mod-test
 To force a new installation authorization directly:
 
 ```powershell
-dotnet run -- --game-id base-mod-test --force-pair
+dotnet run -- --game-id base-mod-test --force-authorize
 ```
 
 An alternate HTTPS Game Mods Worker origin can be supplied with `--worker-url`.
