@@ -6,10 +6,10 @@ using Xunit;
 
 namespace Spectrum.BaseMod.Protocol.Tests;
 
-public sealed class BaseModPairingClientTests
+public sealed class BaseModAuthorizationClientTests
 {
     [Fact]
-    public async Task PairAsyncStartsRequestOpensControlCenterAndRetrievesOneTimeCredential()
+    public async Task AuthorizeAsyncStartsRequestOpensControlCenterAndRetrievesOneTimeCredential()
     {
         var pollCount = 0;
         string? installationId = null;
@@ -45,13 +45,13 @@ public sealed class BaseModPairingClientTests
         });
 
         using var client = new HttpClient(handler);
-        var pairingClient = new BaseModPairingClient(
+        var authorizationClient = new BaseModAuthorizationClient(
             client,
             new Uri("https://spectrum-game-mods.example/"),
             TimeSpan.FromMilliseconds(250));
         Uri? authorizationUri = null;
 
-        var paired = await pairingClient.PairAsync(
+        var paired = await authorizationClient.AuthorizeAsync(
             "demo-game",
             "0.1.0",
             uri => authorizationUri = uri);
@@ -69,7 +69,7 @@ public sealed class BaseModPairingClientTests
     }
 
     [Fact]
-    public async Task PairAsyncRejectsAnInstallationIdentityMismatch()
+    public async Task AuthorizeAsyncRejectsAnInstallationIdentityMismatch()
     {
         var handler = new StubHandler(async request =>
         {
@@ -85,9 +85,9 @@ public sealed class BaseModPairingClientTests
             });
         });
         using var client = new HttpClient(handler);
-        var pairingClient = new BaseModPairingClient(client, new Uri("https://spectrum-game-mods.example/"));
+        var authorizationClient = new BaseModAuthorizationClient(client, new Uri("https://spectrum-game-mods.example/"));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            pairingClient.PairAsync("demo-game", "0.1.0", _ => { }));
+            authorizationClient.AuthorizeAsync("demo-game", "0.1.0", _ => { }));
     }
 
     private static HttpResponseMessage Json(HttpStatusCode status, object value) =>
