@@ -18,7 +18,7 @@ internal static class Program
 
         var gameId = ReadOption(args, "--game-id") ?? "base-mod-test";
         var workerUrl = ReadOption(args, "--worker-url") ?? DefaultWorkerUrl;
-        var forcePair = args.Contains("--force-pair", StringComparer.OrdinalIgnoreCase);
+        var forceAuthorization = args.Contains("--force-authorize", StringComparer.OrdinalIgnoreCase) || args.Contains("--force-pair", StringComparer.OrdinalIgnoreCase);
         var forget = args.Contains("--forget", StringComparer.OrdinalIgnoreCase);
         if (!Uri.TryCreate(workerUrl, UriKind.Absolute, out var workerUri) || workerUri.Scheme != Uri.UriSchemeHttps)
         {
@@ -31,7 +31,7 @@ internal static class Program
             "Spectrum",
             "BaseModLoggingHarness");
         var credentialStore = new DpapiCredentialStore(root);
-        if (forget || forcePair)
+        if (forget || forceAuthorization)
             await credentialStore.DeleteAsync(gameId);
 
         if (forget)
