@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -42,20 +43,23 @@ internal static class Program
         PairedInstallation? installation = await credentialStore.LoadAsync(gameId);
         if (installation is null)
         {
-            Console.WriteLine("No paired installation is stored for " + gameId + ".");
-            Console.WriteLine("Starting one-time pairing…");
+            Console.WriteLine("No authorized installation is stored for " + gameId + ".");
+            Console.WriteLine("Starting Spectrum browser authorization…");
             using var http = new HttpClient();
             var pairingClient = new BaseModPairingClient(http, workerUri);
             installation = await pairingClient.PairAsync(
                 gameId,
                 "0.1.0-harness",
-                info =>
+                authorizationUri =>
                 {
                     Console.WriteLine();
-                    Console.WriteLine("PAIRING CODE: " + info.Code);
-                    Console.WriteLine("Expires: " + info.ExpiresAt.ToLocalTime().ToString("T"));
-                    Console.WriteLine("Open Control Center → Game Pairing and enter this code.");
-                    Console.WriteLine("Keep this window open while approval completes.");
+                    Console.WriteLine("Opening Spectrum Control Center in your browser…");
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = authorizationUri.ToString(),
+                        UseShellExecute = true
+                    });
+                    Console.WriteLine("Authorize the game in Control Center. This window will connect automatically.");
                     Console.WriteLine();
                 });
             await credentialStore.SaveAsync(installation);
