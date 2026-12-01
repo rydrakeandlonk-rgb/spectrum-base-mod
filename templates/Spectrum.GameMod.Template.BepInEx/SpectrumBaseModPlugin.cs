@@ -6,6 +6,7 @@ using System.Text.Json;
 using BepInEx;
 using BepInEx.Logging;
 using Spectrum.BaseMod.Protocol;
+using Spectrum.GameMod.Template;
 using UnityEngine;
 
 namespace Spectrum.BaseMod.BepInEx;
@@ -142,9 +143,9 @@ public sealed class SpectrumBaseModPlugin : BaseUnityPlugin, ISpectrumGameModAda
     public IEnumerable<IBaseModInstructionHandler> CreateInstructionHandlers() =>
         Array.Empty<IBaseModInstructionHandler>();
 
-    public void Info(string message) => Logger.LogInfo(message);
-    public void Warning(string message) => Logger.LogWarning(message);
-    public void Error(string message) => Logger.LogError(message);
+    void IBaseModLogger.Info(string message) => Logger.LogInfo(message);
+    void IBaseModLogger.Warning(string message) => Logger.LogWarning(message);
+    void IBaseModLogger.Error(string message) => Logger.LogError(message);
 
     private ProtectedFileCredentialStore CredentialStore =>
         _credentialStore ?? throw new InvalidOperationException("The credential store has not been initialized.");
