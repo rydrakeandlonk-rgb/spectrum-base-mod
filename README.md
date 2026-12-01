@@ -31,11 +31,11 @@ The loader-independent SDK slice now includes:
 - An adapter-facing secure credential-store interface; the actual protected storage implementation remains loader-specific.
 - A bounded file-backed acknowledgement store for loader adapters to use with a private per-installation data path.
 - A public game manifest model, validator, JSON Schema and example manifest.
-- 34 automated tests, including fake-transport, persistence, validation, browser-authorization and WebSocket identity tests.
+- 35 automated tests, including fake-transport, persistence, validation, browser-authorization and WebSocket identity tests.
 
 The file-backed store persists acknowledgement outcomes across restarts, but it does not make an external log write and result-store write one atomic operation. It must not be described as crash-proof exactly-once execution.
 
-The shared protocol and transport foundation is implemented, and browser-based authorization is being integrated. The reusable in-game Connections Menu and a complete loader-specific empty mod template are still required before the project is considered ready for new game development.
+The repository now contains a buildable empty BepInEx 5 / Unity plugin adapter with the shared F8 Connections Menu, browser authorization, protected Windows credential storage, automatic reconnect and extensible instruction handlers. It is an installable template build, but still needs a real-game runtime acceptance test before it should be called stable. Other mod loaders will need thin adapters implementing the same shared host contract.
 
 ## Architecture at a glance
 
@@ -58,7 +58,8 @@ GitHub Actions runs restore, build and tests on pushes and pull requests.
 - `src/Spectrum.BaseMod.Protocol/` — loader-independent protocol, runtime, manifest and result-store code.
 - `schemas/` — public game manifest schema.
 - `examples/` — example game manifest and Windows logging acceptance harness.
-- `templates/Spectrum.GameMod.Template/` — empty reusable game-mod bootstrap and adapter contract.
+- `templates/Spectrum.GameMod.Template/` — loader-independent empty game-mod bootstrap and adapter contract.
+- `templates/Spectrum.GameMod.Template.BepInEx/` — BepInEx 5 / Unity plugin, shared F8 menu and Windows DPAPI credential store.
 - `tests/` — protocol, runtime, persistence, browser authorization client, WebSocket identity and manifest tests.
 - `docs/` — architecture, decisions, protocol and development plans.
 
