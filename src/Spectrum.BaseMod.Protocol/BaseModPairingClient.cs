@@ -15,15 +15,19 @@ public sealed class BaseModPairingClient
     private readonly HttpClient _httpClient;
     private readonly Uri _workerBaseUri;
     private readonly TimeSpan _pollInterval;
+    private readonly Uri _controlCenterBaseUri;
 
     /// <summary>Creates a pairing client for the shared Game Mods Worker.</summary>
-    public BaseModPairingClient(HttpClient httpClient, Uri workerBaseUri, TimeSpan? pollInterval = null)
+    public BaseModPairingClient(HttpClient httpClient, Uri workerBaseUri, TimeSpan? pollInterval = null, Uri? controlCenterBaseUri = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _workerBaseUri = workerBaseUri ?? throw new ArgumentNullException(nameof(workerBaseUri));
         if (_workerBaseUri.Scheme != Uri.UriSchemeHttps)
             throw new ArgumentException("The Game Mods Worker URI must use HTTPS.", nameof(workerBaseUri));
-        _pollInterval = pollInterval ?? TimeSpan.FromSeconds(2);
+        _pollInterval = pollInterval ?? TimeSpan.FromSeconds(8);
+        _controlCenterBaseUri = controlCenterBaseUri ?? new Uri("https://spectrum-control-center.rydrakeandlonk.workers.dev/");
+        if (_controlCenterBaseUri.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("The Control Center URI must use HTTPS.", nameof(controlCenterBaseUri));
         if (_pollInterval < TimeSpan.FromMilliseconds(250) || _pollInterval > TimeSpan.FromSeconds(15))
             throw new ArgumentOutOfRangeException(nameof(pollInterval));
     }
@@ -32,11 +36,11 @@ public sealed class BaseModPairingClient
     public async Task<PairedInstallation> PairAsync(
         string gameId,
         string adapterVersion,
-        Action<PairingCodeInfo> showPairingCode,
+        Action<Uri> openAuthorizationPage,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(gameId)) throw new ArgumentException("A game ID is required.", nameof(gameId));
-        if (showPairingCode is null) throw new ArgumentNullException(nameof(showPairingCode));
+        if (openAuthorizationPage is null) throw new ArgumentNullException(nameof(openAuthorizationPage));
 
         var installationId = Guid.NewGuid().ToString("D");
         var startPayload = JsonSerializer.Serialize(new
@@ -72,7 +76,8 @@ public sealed class BaseModPairingClient
             !string.Equals(connectUri.Host, _workerBaseUri.Host, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The pairing service returned an invalid WebSocket URL.");
 
-        showPairingCode(new PairingCodeInfo(installationId, pairingCode, expiresAt));
+        var authorizationUri = new Uri(_controlCenterBaseUri, "/mod-connect/authorize?pairing_code=" + Uri.EscapeDataString(pairingCode));
+        openAuthorizationPage(authorizationUri);
 
         var resultUri = new Uri(_workerBaseUri, "/pair/base-mod/result/" + Uri.EscapeDataString(installationId));
         while (DateTimeOffset.UtcNow < expiresAt)
@@ -88,6 +93,15 @@ public sealed class BaseModPairingClient
             if (resultResponse.StatusCode == HttpStatusCode.Accepted)
             {
                 await Task.Delay(_pollInterval, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            if (resultResponse.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retryDelay = resultResponse.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(60);
+                if (retryDelay < TimeSpan.FromSeconds(1)) retryDelay = TimeSpan.FromSeconds(1);
+                if (retryDelay > TimeSpan.FromMinutes(2)) retryDelay = TimeSpan.FromMinutes(2);
+                await Task.Delay(retryDelay, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
