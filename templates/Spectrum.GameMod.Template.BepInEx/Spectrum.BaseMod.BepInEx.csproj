@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Spectrum.BaseMod.Protocol/Spectrum.BaseMod.Protocol.csproj" />
+    <ProjectReference Include="../Spectrum.GameMod.Template/Spectrum.GameMod.Template.csproj" />
     <PackageReference Include="BepInEx.Core" Version="5.*" ExcludeAssets="runtime" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
