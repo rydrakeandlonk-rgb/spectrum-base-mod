@@ -12,7 +12,7 @@ public interface ISpectrumConnectionsMenuHost
     event Action? DisconnectRequested;
 
     void SetVisible(bool visible);
-    void Render(BaseModConnectionSnapshot snapshot);
+    void Render(SpectrumConnectionsMenuModel model);
     void OpenBrowser(Uri authorizationUri);
     void DispatchToMainThread(Action action);
 }
@@ -39,7 +39,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
         _host.DisconnectRequested += OnDisconnectRequested;
         _connectionService.StateChanged += OnStateChanged;
         _host.SetVisible(false);
-        _host.Render(_connectionService.Snapshot);
+        _host.Render(SpectrumConnectionsMenuModel.FromSnapshot(_connectionService.Snapshot));
     }
 
     public void Toggle()
@@ -95,7 +95,7 @@ public sealed class SpectrumConnectionsMenuController : IDisposable
 
     private void OnStateChanged(BaseModConnectionSnapshot snapshot)
     {
-        if (_visible) _host.DispatchToMainThread(() => _host.Render(snapshot));
+        if (_visible) _host.DispatchToMainThread(() => _host.Render(SpectrumConnectionsMenuModel.FromSnapshot(snapshot)));
     }
 
     private void ThrowIfDisposed()
