@@ -4,12 +4,16 @@ namespace Spectrum.BaseMod.Protocol;
 /// Runs the shared instruction receive/process/acknowledge loop over a loader- or
 /// test-provided transport. It deliberately contains no game APIs or gameplay actions.
 /// </summary>
+public enum BaseModRuntimeState { Connecting, Connected, Disconnected }
+
 public sealed class BaseModRuntime
 {
     private readonly InstallationContext _installation;
     private readonly IBaseModTransport _transport;
     private readonly InstructionProcessor _processor;
     private int _isRunning;
+
+    public event Action<BaseModRuntimeState>? StateChanged;
 
     public BaseModRuntime(
         InstallationContext installation,
@@ -21,6 +25,12 @@ public sealed class BaseModRuntime
         _processor = processor ?? throw new ArgumentNullException(nameof(processor));
     }
 
+    private void PublishState(BaseModRuntimeState state)
+    {
+        try { StateChanged?.Invoke(state); }
+        catch { /* Observers must not interrupt transport cleanup or delivery. */ }
+    }
+
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
@@ -29,8 +39,10 @@ public sealed class BaseModRuntime
         var connected = false;
         try
         {
+            PublishState(BaseModRuntimeState.Connecting);
             await _transport.ConnectAsync(_installation, cancellationToken).ConfigureAwait(false);
             connected = true;
+            PublishState(BaseModRuntimeState.Connected);
 
             await foreach (var instruction in _transport
                 .ReadInstructionsAsync(cancellationToken)
@@ -56,6 +68,7 @@ public sealed class BaseModRuntime
             }
             finally
             {
+                PublishState(BaseModRuntimeState.Disconnected);
                 Volatile.Write(ref _isRunning, 0);
             }
         }

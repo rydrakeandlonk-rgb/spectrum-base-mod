@@ -22,4 +22,6 @@ public sealed class InstructionAcknowledgement
     public DateTimeOffset HandledAt { get; set; }
     [JsonPropertyName("reason_code")]
     public string? ReasonCode { get; set; }
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
 }

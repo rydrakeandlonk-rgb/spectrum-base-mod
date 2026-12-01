@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,7 +18,7 @@ internal static class Program
 
         var gameId = ReadOption(args, "--game-id") ?? "base-mod-test";
         var workerUrl = ReadOption(args, "--worker-url") ?? DefaultWorkerUrl;
-        var forcePair = args.Contains("--force-pair", StringComparer.OrdinalIgnoreCase);
+        var forceAuthorization = args.Contains("--force-authorize", StringComparer.OrdinalIgnoreCase) || args.Contains("--force-pair", StringComparer.OrdinalIgnoreCase);
         var forget = args.Contains("--forget", StringComparer.OrdinalIgnoreCase);
         if (!Uri.TryCreate(workerUrl, UriKind.Absolute, out var workerUri) || workerUri.Scheme != Uri.UriSchemeHttps)
         {
@@ -30,7 +31,7 @@ internal static class Program
             "Spectrum",
             "BaseModLoggingHarness");
         var credentialStore = new DpapiCredentialStore(root);
-        if (forget || forcePair)
+        if (forget || forceAuthorization)
             await credentialStore.DeleteAsync(gameId);
 
         if (forget)
@@ -42,24 +43,27 @@ internal static class Program
         PairedInstallation? installation = await credentialStore.LoadAsync(gameId);
         if (installation is null)
         {
-            Console.WriteLine("No paired installation is stored for " + gameId + ".");
-            Console.WriteLine("Starting one-time pairing…");
+            Console.WriteLine("No authorized installation is stored for " + gameId + ".");
+            Console.WriteLine("Starting Spectrum browser authorization…");
             using var http = new HttpClient();
-            var pairingClient = new BaseModPairingClient(http, workerUri);
-            installation = await pairingClient.PairAsync(
+            var authorizationClient = new BaseModAuthorizationClient(http, workerUri);
+            installation = await authorizationClient.AuthorizeAsync(
                 gameId,
                 "0.1.0-harness",
-                info =>
+                authorizationUri =>
                 {
                     Console.WriteLine();
-                    Console.WriteLine("PAIRING CODE: " + info.Code);
-                    Console.WriteLine("Expires: " + info.ExpiresAt.ToLocalTime().ToString("T"));
-                    Console.WriteLine("Open Control Center → Game Pairing and enter this code.");
-                    Console.WriteLine("Keep this window open while approval completes.");
+                    Console.WriteLine("Opening Spectrum Control Center in your browser…");
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = authorizationUri.ToString(),
+                        UseShellExecute = true
+                    });
+                    Console.WriteLine("Authorize the game in Control Center. This window will connect automatically.");
                     Console.WriteLine();
                 });
             await credentialStore.SaveAsync(installation);
-            Console.WriteLine("Pairing complete. The installation credential is protected with Windows DPAPI.");
+            Console.WriteLine("Authorization complete. The installation credential is protected with Windows DPAPI.");
         }
         else
         {

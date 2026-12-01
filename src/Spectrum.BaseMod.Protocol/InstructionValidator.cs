@@ -56,17 +56,32 @@ public static class InstructionValidator
             (instruction.ExpiresAt.Value <= now || instruction.ExpiresAt.Value <= instruction.CreatedAt))
             return InstructionValidationResult.Invalid("instruction_expired");
 
-        if (instruction.InstructionType != "diagnostic.log")
-            return InstructionValidationResult.Invalid("unsupported_instruction_type");
+        if (!IsValidInstructionType(instruction.InstructionType))
+            return InstructionValidationResult.Invalid("invalid_instruction_type");
 
-        if (instruction.Payload is null ||
-            !instruction.Payload.TryGetValue("message", out var message) ||
-            string.IsNullOrWhiteSpace(message) || message.Length > 500 ||
-            message.Any(char.IsControl))
-            return InstructionValidationResult.Invalid("invalid_diagnostic_payload");
+        if (instruction.Payload is null || instruction.Payload.Count > 32)
+            return InstructionValidationResult.Invalid("invalid_payload");
+
+        foreach (var entry in instruction.Payload)
+        {
+            if (!IsValidPayloadKey(entry.Key) || entry.Value is null || entry.Value.Length > 8192)
+                return InstructionValidationResult.Invalid("invalid_payload");
+        }
 
         return InstructionValidationResult.Valid();
     }
+
+    public static bool IsValidInstructionType(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= 64 &&
+        value[0] >= 'a' && value[0] <= 'z' &&
+        value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-');
+
+    private static bool IsValidPayloadKey(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        value.Length <= 64 &&
+        value[0] >= 'a' && value[0] <= 'z' &&
+        value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-');
 
     private static bool IsBroadcasterId(string? value) =>
         !string.IsNullOrWhiteSpace(value) &&

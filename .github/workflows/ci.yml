@@ -23,6 +23,42 @@ jobs:
         run: dotnet build tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-restore
       - name: Test
         run: dotnet test tests/Spectrum.BaseMod.Protocol.Tests/Spectrum.BaseMod.Protocol.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=base-mod-tests.trx"
+      - name: Build empty game-mod template
+        run: dotnet build templates/Spectrum.GameMod.Template/Spectrum.GameMod.Template.csproj --configuration Release
+
+      - name: Download Unity reference assemblies for the generic BepInEx adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          reference_dir="templates/Spectrum.GameMod.Template.BepInEx/reference-assemblies"
+          mkdir -p "${reference_dir}"
+          for assembly in UnityEngine.dll UnityEngine.CoreModule.dll UnityEngine.IMGUIModule.dll UnityEngine.InputLegacyModule.dll; do
+            curl --fail --location --retry 3 \
+              "https://raw.githubusercontent.com/rydrakeandlonk-rgb/spectrum-REPO-mod/main/Uploads/Managed/${assembly}" \
+              --output "${reference_dir}/${assembly}"
+          done
+
+      - name: Build BepInEx empty game-mod adapter
+        run: dotnet build templates/Spectrum.GameMod.Template.BepInEx/Spectrum.BaseMod.BepInEx.csproj --configuration Release -p:GameManagedPath="${{ github.workspace }}/templates/Spectrum.GameMod.Template.BepInEx/reference-assemblies"
+
+      - name: Package installable empty BepInEx template
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="artifacts/spectrum-base-mod-empty-bepinex-template"
+          mkdir -p "${stage}/BepInEx/plugins/SpectrumBaseMod"
+          cp templates/Spectrum.GameMod.Template.BepInEx/bin/Release/netstandard2.1/*.dll "${stage}/BepInEx/plugins/SpectrumBaseMod/"
+          cp templates/Spectrum.GameMod.Template.BepInEx/README.md "${stage}/README.md"
+          (cd "${stage}" && zip -qr "../spectrum-base-mod-empty-bepinex-template.zip" .)
+
+      - name: Upload installable empty BepInEx template
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-base-mod-empty-bepinex-template
+          path: artifacts/spectrum-base-mod-empty-bepinex-template.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Build logging acceptance harness
         run: dotnet build examples/Spectrum.BaseMod.LoggingHarness/Spectrum.BaseMod.LoggingHarness.csproj --configuration Release
 
@@ -36,12 +72,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Package empty game-mod template source
+        run: |
+          mkdir -p artifacts
+          tar -czf artifacts/spectrum-base-mod-empty-template-source.tar.gz templates/Spectrum.GameMod.Template src/Spectrum.BaseMod.Protocol
+      - name: Upload empty game-mod template
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectrum-base-mod-empty-template-source
+          path: artifacts/spectrum-base-mod-empty-template-source.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Pack prerelease SDK
         run: dotnet pack src/Spectrum.BaseMod.Protocol/Spectrum.BaseMod.Protocol.csproj --configuration Release --no-restore --output artifacts
       - name: Upload SDK package
         uses: actions/upload-artifact@v4
         with:
-          name: spectrum-base-mod-protocol-0.1.0-alpha.1
+          name: spectrum-base-mod-protocol-0.2.0-alpha.1
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30

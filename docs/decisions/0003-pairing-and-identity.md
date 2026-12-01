@@ -1,18 +1,19 @@
-# ADR 0003: Pairing and installation identity
+# ADR 0003: Installation identity and browser authorization
 
-- **Status:** Accepted direction; protocol details to be specified
+- **Status:** Superseded by ADR 0006
 - **Date:** 2026-11-30
 
 ## Decision
 
-New base-mod installations connect to Control Center through an explicit pairing flow.
+Installation identity remains durable and installation-scoped. Player-facing authorization is performed through Spectrum Control Center in a browser; short-lived pairing material, if retained internally for a compatibility bridge, is never shown to or entered by the player.
 
 The design distinguishes broadcaster, game, installation, runtime session, and in-game player identities. Installation identity is durable across reconnects; runtime session identity is temporary. A future multiplayer adapter may resolve a broadcaster/channel to its corresponding connected player, rather than assuming the lobby host is the target.
 
 ## Security requirements
 
-- Pairing codes are short-lived, single-purpose, and rate-limited.
-- The user approves pairing through Control Center.
+- The game opens a short-lived, one-time Control Center authorization URL.
+- The browser session identifies the Spectrum member; the game does not submit or choose a broadcaster identity.
+- Any internal one-time approval secret is short-lived, single-purpose, and rate-limited, and is not displayed to the player.
 - The mod receives an installation-scoped credential after approval.
 - Secrets are stored securely and never written to ordinary logs.
 - Generated repositories contain no pre-provisioned credentials.
@@ -20,4 +21,4 @@ The design distinguishes broadcaster, game, installation, runtime session, and i
 
 ## Open implementation details
 
-The exact pairing endpoints, token format, rotation/revocation behaviour, heartbeat policy, and reconnect rules must be aligned with the existing Game Mods Worker source audit before implementation. This ADR does not claim those details have already been implemented.
+The browser authorization flow and its internal handshake are specified in ADR 0006. Token rotation/revocation, heartbeat policy, and reconnect rules remain governed by the connection lifecycle documentation.

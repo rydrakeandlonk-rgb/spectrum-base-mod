@@ -6,37 +6,41 @@ using System.Text.Json;
 namespace Spectrum.BaseMod.Protocol;
 
 /// <summary>
-/// Coordinates the mod-initiated pairing handshake with the shared Game Mods Worker.
-/// The caller is responsible for displaying the one-time code and securely persisting
-/// the returned credential using a loader-specific credential store.
+/// Coordinates browser-based authorization for a mod installation through Spectrum Control Center.
+/// The caller opens the supplied authorization URL and securely persists the returned
+/// installation credential using a loader-specific credential store.
 /// </summary>
-public sealed class BaseModPairingClient
+public sealed class BaseModAuthorizationClient
 {
     private readonly HttpClient _httpClient;
     private readonly Uri _workerBaseUri;
     private readonly TimeSpan _pollInterval;
+    private readonly Uri _controlCenterBaseUri;
 
-    /// <summary>Creates a pairing client for the shared Game Mods Worker.</summary>
-    public BaseModPairingClient(HttpClient httpClient, Uri workerBaseUri, TimeSpan? pollInterval = null)
+    /// <summary>Creates an authorization client for the shared Game Mods Worker.</summary>
+    public BaseModAuthorizationClient(HttpClient httpClient, Uri workerBaseUri, TimeSpan? pollInterval = null, Uri? controlCenterBaseUri = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _workerBaseUri = workerBaseUri ?? throw new ArgumentNullException(nameof(workerBaseUri));
         if (_workerBaseUri.Scheme != Uri.UriSchemeHttps)
             throw new ArgumentException("The Game Mods Worker URI must use HTTPS.", nameof(workerBaseUri));
-        _pollInterval = pollInterval ?? TimeSpan.FromSeconds(2);
+        _pollInterval = pollInterval ?? TimeSpan.FromSeconds(8);
+        _controlCenterBaseUri = controlCenterBaseUri ?? new Uri("https://spectrum-control-center.rydrakeandlonk.workers.dev/");
+        if (_controlCenterBaseUri.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("The Control Center URI must use HTTPS.", nameof(controlCenterBaseUri));
         if (_pollInterval < TimeSpan.FromMilliseconds(250) || _pollInterval > TimeSpan.FromSeconds(15))
             throw new ArgumentOutOfRangeException(nameof(pollInterval));
     }
 
-    /// <summary>Starts a pairing request, displays its code, and waits for one-time credential delivery.</summary>
-    public async Task<PairedInstallation> PairAsync(
+    /// <summary>Starts installation authorization, opens Control Center, and waits for one-time credential delivery.</summary>
+    public async Task<PairedInstallation> AuthorizeAsync(
         string gameId,
         string adapterVersion,
-        Action<PairingCodeInfo> showPairingCode,
+        Action<Uri> openAuthorizationPage,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(gameId)) throw new ArgumentException("A game ID is required.", nameof(gameId));
-        if (showPairingCode is null) throw new ArgumentNullException(nameof(showPairingCode));
+        if (openAuthorizationPage is null) throw new ArgumentNullException(nameof(openAuthorizationPage));
 
         var installationId = Guid.NewGuid().ToString("D");
         var startPayload = JsonSerializer.Serialize(new
@@ -54,13 +58,13 @@ public sealed class BaseModPairingClient
 
         var startJson = await startResponse.Content.ReadAsStringAsync().ConfigureAwait(false);
         if (!startResponse.IsSuccessStatusCode)
-            throw CreateWorkerException(startResponse.StatusCode, startJson, "Could not start Base Mod pairing.");
+            throw CreateWorkerException(startResponse.StatusCode, startJson, "Could not start Base Mod authorization.");
 
         using var startDocument = JsonDocument.Parse(startJson);
         var startRoot = startDocument.RootElement;
         var pairingCode = ReadRequiredString(startRoot, "pairing_code");
         if (!System.Text.RegularExpressions.Regex.IsMatch(pairingCode, "^[A-HJ-NP-Z2-9]{8}$"))
-            throw new InvalidOperationException("The pairing service returned an invalid pairing code.");
+            throw new InvalidOperationException("The authorization service returned an invalid pairing code.");
         var responseInstallationId = ReadRequiredString(startRoot, "installation_id");
         if (!string.Equals(responseInstallationId, installationId, StringComparison.Ordinal))
             throw new InvalidOperationException("The pairing service returned a different installation identity.");
@@ -72,7 +76,8 @@ public sealed class BaseModPairingClient
             !string.Equals(connectUri.Host, _workerBaseUri.Host, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The pairing service returned an invalid WebSocket URL.");
 
-        showPairingCode(new PairingCodeInfo(installationId, pairingCode, expiresAt));
+        var authorizationUri = new Uri(_controlCenterBaseUri, "/mod-connect/authorize?pairing_code=" + Uri.EscapeDataString(pairingCode));
+        openAuthorizationPage(authorizationUri);
 
         var resultUri = new Uri(_workerBaseUri, "/pair/base-mod/result/" + Uri.EscapeDataString(installationId));
         while (DateTimeOffset.UtcNow < expiresAt)
@@ -91,11 +96,20 @@ public sealed class BaseModPairingClient
                 continue;
             }
 
+            if (resultResponse.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                var retryDelay = resultResponse.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(60);
+                if (retryDelay < TimeSpan.FromSeconds(1)) retryDelay = TimeSpan.FromSeconds(1);
+                if (retryDelay > TimeSpan.FromMinutes(2)) retryDelay = TimeSpan.FromMinutes(2);
+                await Task.Delay(retryDelay, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
             if (resultResponse.StatusCode == HttpStatusCode.Gone)
-                throw CreateWorkerException(resultResponse.StatusCode, resultJson, "The pairing request expired.");
+                throw CreateWorkerException(resultResponse.StatusCode, resultJson, "The authorization request expired.");
 
             if (!resultResponse.IsSuccessStatusCode)
-                throw CreateWorkerException(resultResponse.StatusCode, resultJson, "Could not retrieve the paired installation credential.");
+                throw CreateWorkerException(resultResponse.StatusCode, resultJson, "Could not retrieve the authorized installation credential.");
 
             using var resultDocument = JsonDocument.Parse(resultJson);
             var resultRoot = resultDocument.RootElement;
@@ -121,7 +135,7 @@ public sealed class BaseModPairingClient
                 connectUri);
         }
 
-        throw new TimeoutException("The Base Mod pairing code expired before approval.");
+        throw new TimeoutException("The Base Mod authorization expired before approval.");
     }
 
     private static string ReadRequiredString(JsonElement element, string name)
@@ -144,24 +158,6 @@ public sealed class BaseModPairingClient
         catch (JsonException) { }
         return new HttpRequestException(fallback + " HTTP " + (int)statusCode + ".");
     }
-}
-
-public sealed class PairingCodeInfo
-{
-    /// <summary>Creates display information for a one-time pairing code.</summary>
-    public PairingCodeInfo(string installationId, string code, DateTimeOffset expiresAt)
-    {
-        InstallationId = installationId;
-        Code = code;
-        ExpiresAt = expiresAt;
-    }
-
-    /// <summary>Persistent installation identifier created by the pairing client.</summary>
-    public string InstallationId { get; }
-    /// <summary>Short-lived code the user enters in Control Center.</summary>
-    public string Code { get; }
-    /// <summary>UTC expiry of the pairing request.</summary>
-    public DateTimeOffset ExpiresAt { get; }
 }
 
 /// <summary>Paired identity plus its one-time-issued installation credential.</summary>
