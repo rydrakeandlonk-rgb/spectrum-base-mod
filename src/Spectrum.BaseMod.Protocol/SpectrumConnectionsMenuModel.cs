@@ -51,7 +51,6 @@ public sealed class SpectrumConnectionsMenuModel
             BaseModConnectionState.Error => "Connection error",
             _ => "Not connected"
         };
-        var busy = snapshot.State is BaseModConnectionState.Authorizing or BaseModConnectionState.Connecting;
         return new SpectrumConnectionsMenuModel(
             "Spectrum Connections",
             "F8",
