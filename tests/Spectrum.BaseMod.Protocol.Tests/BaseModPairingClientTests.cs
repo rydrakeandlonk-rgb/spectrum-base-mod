@@ -9,7 +9,7 @@ namespace Spectrum.BaseMod.Protocol.Tests;
 public sealed class BaseModPairingClientTests
 {
     [Fact]
-    public async Task PairAsyncStartsRequestDisplaysCodeAndRetrievesOneTimeCredential()
+    public async Task PairAsyncStartsRequestOpensControlCenterAndRetrievesOneTimeCredential()
     {
         var pollCount = 0;
         string? installationId = null;
@@ -49,15 +49,17 @@ public sealed class BaseModPairingClientTests
             client,
             new Uri("https://spectrum-game-mods.example/"),
             TimeSpan.FromMilliseconds(250));
-        PairingCodeInfo? displayedCode = null;
+        Uri? authorizationUri = null;
 
         var paired = await pairingClient.PairAsync(
             "demo-game",
             "0.1.0",
-            info => displayedCode = info);
+            uri => authorizationUri = uri);
 
-        Assert.NotNull(displayedCode);
-        Assert.Equal("ABCDEFG2", displayedCode!.Code);
+        Assert.NotNull(authorizationUri);
+        Assert.Equal("spectrum-control-center.rydrakeandlonk.workers.dev", authorizationUri!.Host);
+        Assert.Equal("/mod-connect/authorize", authorizationUri.AbsolutePath);
+        Assert.Equal("ABCDEFG2", System.Web.HttpUtility.ParseQueryString(authorizationUri.Query)["pairing_code"]);
         Assert.Equal(installationId, paired.Context.InstallationId);
         Assert.Equal("123456", paired.Context.BroadcasterUserId);
         Assert.Equal("demo-game", paired.Context.GameId);
