@@ -46,8 +46,8 @@ internal static class Program
             Console.WriteLine("No authorized installation is stored for " + gameId + ".");
             Console.WriteLine("Starting Spectrum browser authorization…");
             using var http = new HttpClient();
-            var pairingClient = new BaseModPairingClient(http, workerUri);
-            installation = await pairingClient.PairAsync(
+            var authorizationClient = new BaseModAuthorizationClient(http, workerUri);
+            installation = await authorizationClient.AuthorizeAsync(
                 gameId,
                 "0.1.0-harness",
                 authorizationUri =>
