@@ -59,7 +59,7 @@ public sealed class SpectrumConnectionsMenuModel
             description,
             "Connect to Twitch",
             "Disconnect",
-            !busy && snapshot.State != BaseModConnectionState.Connected,
+            snapshot.State is BaseModConnectionState.Disconnected or BaseModConnectionState.Error,
             snapshot.State is BaseModConnectionState.Connected or BaseModConnectionState.Reconnecting,
             snapshot.State);
     }
