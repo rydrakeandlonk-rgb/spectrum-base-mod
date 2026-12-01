@@ -55,11 +55,8 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
         ThrowIfDisposed();
         if (acknowledgement is null)
             throw new ArgumentNullException(nameof(acknowledgement));
-        if (!IsSafeInstructionId(acknowledgement.InstructionId) ||
-            acknowledgement.Status != "handled" ||
-            acknowledgement.Handler != "diagnostic.log" ||
-            acknowledgement.HandledAt == default)
-            throw new ArgumentException("Only valid handled diagnostic acknowledgements can be stored.", nameof(acknowledgement));
+        if (!IsValidAcknowledgement(acknowledgement))
+            throw new ArgumentException("Only valid instruction acknowledgements can be stored.", nameof(acknowledgement));
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -105,11 +102,7 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
             ?? throw new InvalidDataException("Instruction result store is empty or invalid.");
 
         if (loaded.Count > _maximumRecords ||
-            loaded.Any(item => item is null ||
-                !IsSafeInstructionId(item.InstructionId) ||
-                item.Status != "handled" ||
-                item.Handler != "diagnostic.log" ||
-                item.HandledAt == default) ||
+            loaded.Any(item => item is null || !IsValidAcknowledgement(item)) ||
             loaded.Select(item => item.InstructionId).Distinct(StringComparer.Ordinal).Count() != loaded.Count)
             throw new InvalidDataException("Instruction result store contains invalid or excessive records.");
 
@@ -144,6 +137,13 @@ public sealed class JsonFileInstructionResultStore : IInstructionResultStore, ID
                 File.Delete(temporaryPath);
         }
     }
+
+    private static bool IsValidAcknowledgement(InstructionAcknowledgement acknowledgement) =>
+        IsSafeInstructionId(acknowledgement.InstructionId) &&
+        new[] { "handled", "rejected", "failed" }.Contains(acknowledgement.Status, StringComparer.Ordinal) &&
+        InstructionValidator.IsValidInstructionType(acknowledgement.Handler) &&
+        acknowledgement.HandledAt != default &&
+        (acknowledgement.Message is null || acknowledgement.Message.Length <= 240);
 
     private static bool IsSafeInstructionId(string? value) =>
         !string.IsNullOrWhiteSpace(value) &&
