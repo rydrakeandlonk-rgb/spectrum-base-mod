@@ -103,6 +103,28 @@ public sealed class InstructionProcessorTests
     }
 
     [Fact]
+    public async Task GameSpecificInstructionIsDispatchedToRegisteredHandler()
+    {
+        var handler = new RecordingHandler("game.spawn");
+        var instruction = CreateInstruction();
+        instruction.InstructionType = "game.spawn";
+        instruction.Payload = new Dictionary<string, string> { ["item_id"] = "example-item" };
+
+        var processor = new InstructionProcessor(
+            Installation,
+            new MemoryResultStore(),
+            new RecordingLogger(),
+            new[] { handler });
+
+        var result = await processor.ProcessAsync(instruction);
+
+        Assert.Equal("handled", result.Status);
+        Assert.Equal("game.spawn", result.Handler);
+        Assert.Equal("example-item", handler.ReceivedPayload);
+        Assert.Contains("game.spawn", processor.RegisteredInstructionTypes);
+    }
+
+    [Fact]
     public async Task MultilineDiagnosticIsRejected()
     {
         var instruction = CreateInstruction();
@@ -135,6 +157,21 @@ public sealed class InstructionProcessorTests
         ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5),
         Payload = new Dictionary<string, string> { ["message"] = "Test redemption received." }
     };
+
+    private sealed class RecordingHandler : IBaseModInstructionHandler
+    {
+        public RecordingHandler(string instructionType) => InstructionType = instructionType;
+        public string InstructionType { get; }
+        public string? ReceivedPayload { get; private set; }
+
+        public Task<InstructionHandlerResult> HandleAsync(
+            InstructionEnvelope instruction,
+            CancellationToken cancellationToken = default)
+        {
+            ReceivedPayload = instruction.Payload["item_id"];
+            return Task.FromResult(InstructionHandlerResult.Handled());
+        }
+    }
 
     private sealed class RecordingLogger : IBaseModLogger
     {
